@@ -1,0 +1,97 @@
+---
+import { zed } from '../data/icons';
+---
+
+<!--
+  Zed's status bar, for show: the file is the section being read, and the line and column are the
+  caret's (Caret.astro)
+-->
+<div class="statusbar" data-status aria-hidden="true">
+  <span class="item">
+    <svg class="icon" viewBox="0 0 16 16"><path d={zed.branch} /></svg>
+    main
+  </span>
+  <span class="item" data-file>README.md</span>
+  <span class="item wide push" data-pos>Ln 1, Col 1</span>
+  <span class="item wide">UTF-8</span>
+  <span class="item wide">Markdown</span>
+</div>
+
+<script>
+  const bar = document.querySelector<HTMLElement>('[data-status]');
+  const sheet = document.querySelector<HTMLElement>('[data-sheet]');
+  if (bar && sheet) {
+    const file = bar.querySelector<HTMLElement>('[data-file]')!;
+    const pos = bar.querySelector<HTMLElement>('[data-pos]')!;
+    const sections = [...document.querySelectorAll<HTMLElement>('[data-file-name]')];
+    let queued = false;
+
+    document.addEventListener('caret', (event) => {
+      const { line, col } = (event as CustomEvent<{ line: number; col: number }>).detail;
+      pos.textContent = `Ln ${line}, Col ${col}`;
+    });
+
+    const update = () => {
+      queued = false;
+      const top = sheet.scrollTop;
+      let current = sections[0];
+      const reading = sheet.getBoundingClientRect().top + sheet.clientHeight * 0.4;
+      for (const section of sections) {
+        if (section.getBoundingClientRect().top < reading) current = section;
+      }
+      // At either end it's the first or the last section, however short they are
+      if (top + sheet.clientHeight >= sheet.scrollHeight - 2) current = sections[sections.length - 1];
+      if (top < 8) current = sections[0];
+      file.textContent = current.dataset.fileName ?? '';
+    };
+    const queue = () => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(update);
+    };
+
+    sheet.addEventListener('scroll', queue, { passive: true });
+    addEventListener('resize', queue);
+    update();
+  }
+</script>
+
+<style>
+  .statusbar {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    height: var(--status);
+    padding: 0 1rem;
+    border-top: 1px solid var(--border);
+    background: var(--chrome);
+    color: var(--muted);
+    font-size: 0.75rem;
+    white-space: nowrap;
+  }
+
+  .item {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .push {
+    margin-left: auto;
+  }
+
+  .icon {
+    width: 13px;
+    height: 13px;
+  }
+
+  :global(html.meadow) .statusbar {
+    background: rgb(220 220 221 / 0.72);
+  }
+
+  @container window (max-width: 36rem) {
+    .wide {
+      display: none;
+    }
+  }
+</style>

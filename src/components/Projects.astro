@@ -1,6 +1,7 @@
 ---
 import { useTranslations, type Lang } from '../i18n/ui';
 import { projects } from '../data/content';
+import Tab from './Tab.astro';
 
 interface Props {
   lang: Lang;
@@ -10,13 +11,12 @@ const { lang } = Astro.props;
 const t = useTranslations(lang);
 ---
 
-<section class="section" id="projects" aria-labelledby="projects-title">
-  <h2 class="section__title" id="projects-title"><span class="n">02</span>{t('nav.projects')}</h2>
+<section class="section" id="projects" aria-labelledby="projects-title" data-file-name={`${t('nav.projects')}.md`}>
+  <Tab id="projects-title" label={t('nav.projects')} />
   {
     projects.length === 0 ? (
       <p class="empty">
         {t('projects.empty')}
-        <span class="cursor" aria-hidden="true">_</span>
       </p>
     ) : (
       <ol class="list">

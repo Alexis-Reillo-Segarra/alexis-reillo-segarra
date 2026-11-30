@@ -1,17 +1,43 @@
 /*
- * One typeface, two colours and the drawing behind. The canvas is GitHub's dark one, the same the
- * Sisyphus art is drawn on (`scripts/sisyphus.py`), so page and drawing are one surface.
+ * One typeface and Zed's own colours: a One Dark window on a dark desk to begin with, and a One Light
+ * one floating over the meadow once the page has fallen (Rope.astro).
  */
 :root {
-  --bg: #0d1117;
-  --fg: #e6edf3;
-  --muted: #8b949e;
-  --faint: #7d8590;
-  --line: #21262d;
-  --mono: 'Inconsolata Variable', Consolas, ui-monospace, monospace;
-  --gutter: clamp(1.25rem, 6vw, 6rem);
-  --measure: 62ch;
+  --desk: #1e2127;
+  --ink: #dce0e5; /* the words on the desk */
+  --bg: #282c33;
+  --chrome: #3b414d;
+  --fg: #dce0e5;
+  --muted: #a9afbc;
+  --faint: #878a98;
+  --line: #363c46;
+  --border: #464b57;
+  --accent: #74ade8;
+  --hover: #363c46;
+  --selection: rgb(116 173 232 / 0.28);
+  --mono: 'Fira Code Variable', ui-monospace, Menlo, monospace;
+  /* Read inside the window, which is the container */
+  --gutter: clamp(1.25rem, 5cqw, 3.5rem);
+  --measure: 64ch;
+  --bar: 2.5rem; /* title bar */
+  --status: 1.75rem; /* status bar */
   color-scheme: dark;
+}
+
+:root.meadow {
+  --desk: transparent;
+  --ink: #121314;
+  --bg: #fafafa;
+  --chrome: #dcdcdd;
+  --fg: #242529;
+  --muted: #58585a;
+  --faint: #7e8086;
+  --line: #dfdfe0;
+  --border: #c9c9ca;
+  --accent: #5c78e2;
+  --hover: #dfdfe0;
+  --selection: rgb(92 120 226 / 0.24);
+  color-scheme: light;
 }
 
 *,
@@ -20,24 +46,27 @@
   box-sizing: border-box;
 }
 
+/*
+ * The page itself never scrolls, only the window does: so it can't be dragged past its ends to show what
+ * lies behind it. The desk's colour is what any edge would show anyway.
+ */
 html {
-  background: var(--bg);
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: #1e2127;
   color: var(--fg);
   font-family: var(--mono);
   -webkit-text-size-adjust: 100%;
-  scroll-padding-top: 6rem;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  html {
-    scroll-behavior: smooth;
-  }
 }
 
 body {
+  height: 100%;
   margin: 0;
-  font-size: 1.0625rem;
+  overflow: hidden;
+  font-size: 1rem;
   line-height: 1.7;
+  font-variant-ligatures: contextual;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -78,33 +107,26 @@ a {
 }
 
 a:hover {
+  color: var(--accent);
   text-decoration-color: currentColor;
 }
 
 :focus-visible {
-  outline: 1px dashed var(--fg);
-  outline-offset: 4px;
+  outline: 1px solid var(--accent);
+  outline-offset: 3px;
 }
 
 ::selection {
-  background: var(--fg);
-  color: var(--bg);
-}
-
-/* Everything that reads sits over the drawing */
-main,
-.foot {
-  position: relative;
-  z-index: 1;
+  background: var(--selection);
 }
 
 .skip-link {
   position: absolute;
-  z-index: 20;
-  top: 0.75rem;
-  left: 0.75rem;
+  z-index: 40;
+  top: 0.5rem;
+  left: 0.5rem;
   padding: 0.5rem 0.75rem;
-  background: var(--fg);
+  background: var(--accent);
   color: var(--bg);
   text-decoration: none;
   transform: translateY(-200%);
@@ -123,23 +145,70 @@ main,
   white-space: nowrap;
 }
 
+/* ---------------------------------------------------------------- the editor */
+
+/* Between the title bar and the status bar, the page scrolls */
+.sheet {
+  position: relative;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  container-type: size;
+  scroll-padding-top: 1.5rem;
+}
+
+.sheet:focus {
+  outline: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sheet {
+    scroll-behavior: smooth;
+  }
+}
+
 /* ---------------------------------------------------------------- shared by the sections */
 
-/* Spaced with margin, so a jump to a section lands its title just under the header */
+/* Spaced with margin, so a jump to a section lands its title just under the title bar */
 .section {
   max-width: calc(var(--measure) + 2 * var(--gutter));
-  margin-top: clamp(5rem, 16vh, 10rem);
+  margin-top: clamp(4.5rem, 14cqh, 8rem);
   padding: 0 var(--gutter);
 }
 
+/*
+ * A file tab: the section's file name, then the tab bar's rule out to the right. The rule is an element
+ * rather than a pseudo-element, so the falling page (blanket.ts) can paint it.
+ */
 .section__title {
   display: flex;
-  gap: 1.25ch;
-  margin-bottom: 2.5rem;
-  color: var(--muted);
-  font-size: 0.9375rem;
+  align-items: center;
+  gap: 1ch;
+  margin-bottom: 2.25rem;
+  color: var(--fg);
+  font-size: 0.875rem;
   font-weight: 500;
-  letter-spacing: 0.02em;
+}
+
+.section__rule {
+  flex: 1;
+  border-top: 1px solid var(--line);
+}
+
+/* Zed's outline icons (`zed` in icons.ts) */
+.icon {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.file-icon {
+  width: 1rem;
+  height: 1rem;
+  color: var(--accent);
 }
 
 .n {
@@ -147,27 +216,7 @@ main,
   font-variant-numeric: tabular-nums;
 }
 
-.cursor {
-  margin-left: 0.1ch;
-  font-weight: 400;
-  animation: blink 1.1s steps(1) infinite;
-}
-
-@keyframes blink {
-  50% {
-    opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .cursor {
-    animation: none;
-  }
-}
-
-.foot {
-  margin-top: clamp(6rem, 18vh, 10rem);
-  padding: 1.5rem var(--gutter) 2.5rem;
-  color: var(--faint);
-  font-size: 0.875rem;
+/* Room after the last section, so it can be scrolled up off the status bar */
+main {
+  padding-bottom: clamp(4rem, 14cqh, 7rem);
 }

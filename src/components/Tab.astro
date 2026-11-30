@@ -1,0 +1,17 @@
+---
+import { zed } from '../data/icons';
+
+interface Props {
+  id: string;
+  label: string;
+}
+
+const { id, label } = Astro.props;
+---
+
+<!-- A section's title, drawn as the tab of the file it would be -->
+<h2 class="section__title" id={id}>
+  <svg class="icon file-icon" viewBox="0 0 16 16" aria-hidden="true"><path d={zed.markdown} /></svg>
+  <span>{label}<span class="n" aria-hidden="true">.md</span></span>
+  <span class="section__rule" aria-hidden="true"></span>
+</h2>

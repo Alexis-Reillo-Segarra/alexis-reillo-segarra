@@ -1,5 +1,5 @@
 ---
-import '@fontsource-variable/inconsolata';
+import '@fontsource-variable/fira-code';
 import '../styles/global.css';
 import Analytics from '@vercel/analytics/astro';
 // Imported rather than left in public/, so each is served under a hash of its contents: browsers and link
@@ -27,10 +27,16 @@ const image = new URL(preview.src, Astro.site);
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script is:inline>
+      // A page already dropped this visit stays on the meadow, decided before the first paint
+      try {
+        if (sessionStorage.getItem('meadow')) document.documentElement.classList.add('meadow', 'meadow-ready');
+      } catch {}
+    </script>
     <title>{title}</title>
     <meta name="description" content={t('meta.description')} />
-    <meta name="color-scheme" content="dark" />
-    <meta name="theme-color" content="#0d1117" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#3b414d" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={t('meta.description')} />
     <meta property="og:type" content="website" />

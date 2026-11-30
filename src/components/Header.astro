@@ -1,6 +1,7 @@
 ---
 import { languages, paths, useTranslations, type Lang } from '../i18n/ui';
 import { profile } from '../data/content';
+import { zed } from '../data/icons';
 
 interface Props {
   lang: Lang;
@@ -16,8 +17,14 @@ const sections = [
 const codes = Object.keys(languages) as Lang[];
 ---
 
-<header class="top">
-  <a class="brand" href="#top">{profile.name.toLowerCase()}</a>
+<!-- Zed's title bar: the project, its branch, and here the sections and languages -->
+<header class="titlebar">
+  <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+  <a class="project" href="#top">{profile.name.toLowerCase().replace(' ', '-')}</a>
+  <span class="branch" aria-hidden="true">
+    <svg class="icon" viewBox="0 0 16 16"><path d={zed.branch} /></svg>
+    main
+  </span>
   <nav aria-label={t('nav.sections')}>
     <ol class="sections">
       {
@@ -33,8 +40,13 @@ const codes = Object.keys(languages) as Lang[];
   </nav>
   <ul class="langs" aria-label={t('nav.language')}>
     {
-      codes.map((code) => (
+      codes.map((code, i) => (
         <li>
+          {i > 0 && (
+            <span class="sep" aria-hidden="true">
+              /
+            </span>
+          )}
           <a
             href={paths[code]}
             hreflang={code}
@@ -60,20 +72,25 @@ const codes = Object.keys(languages) as Lang[];
 </script>
 
 <style>
-  .top {
-    position: fixed;
-    z-index: 10;
-    inset: 0 0 auto;
+  .titlebar {
     display: flex;
-    align-items: baseline;
-    gap: 1rem 2.5rem;
-    padding: 1.25rem var(--gutter) 2.5rem;
-    font-size: 0.9375rem;
-    background: linear-gradient(var(--bg) 62%, rgb(13 17 23 / 0));
+    align-items: center;
+    gap: 1.5rem;
+    height: var(--bar);
+    padding: 0 1rem;
+    border-bottom: 1px solid var(--border);
+    background: var(--chrome);
+    color: var(--muted);
+    font-size: 0.8125rem;
+    white-space: nowrap;
+  }
+
+  :global(html.meadow) .titlebar {
+    background: rgb(220 220 221 / 0.72);
   }
 
   a {
-    color: var(--muted);
+    color: inherit;
     text-decoration: none;
   }
 
@@ -82,40 +99,98 @@ const codes = Object.keys(languages) as Lang[];
     color: var(--fg);
   }
 
-  .brand {
+  .project {
+    color: var(--fg);
+    font-weight: 500;
+  }
+
+  .branch {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
     margin-right: auto;
+    color: var(--faint);
+  }
+
+  .icon {
+    width: 14px;
+    height: 14px;
   }
 
   .sections,
   .langs {
     display: flex;
-    gap: 1.75rem;
+    gap: 1.5rem;
   }
 
   .langs {
-    gap: 0.75rem;
+    gap: 0.6rem;
   }
 
-  .langs li + li::before {
-    content: '/';
-    margin-right: 0.75rem;
+  .sep {
+    margin-right: 0.6rem;
     color: var(--faint);
   }
 
-  @media (max-width: 48rem) {
-    .top {
-      justify-content: space-between;
+  /* The window's buttons, for show */
+  .lights {
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  .lights i {
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 50%;
+    background: #ff5f57;
+  }
+
+  .lights i:nth-child(2) {
+    background: #febc2e;
+  }
+
+  .lights i:nth-child(3) {
+    background: #28c840;
+  }
+
+  /* Things give way as the window narrows: the section numbers, then the project, then the buttons */
+  @container window (max-width: 46rem) {
+    .n {
+      display: none;
+    }
+  }
+
+  @container window (max-width: 40rem) {
+    .titlebar {
       gap: 1rem;
-      font-size: 0.875rem;
     }
 
-    .brand,
-    .n {
+    .project,
+    .branch {
+      display: none;
+    }
+
+    nav {
+      margin-right: auto;
+    }
+
+    .sections {
+      gap: 1rem;
+    }
+  }
+
+  @container window (max-width: 26rem) {
+    .titlebar {
+      gap: 0.875rem;
+      font-size: 0.75rem;
+    }
+
+    .lights {
       display: none;
     }
 
     .sections {
-      gap: 1.25rem;
+      gap: 0.875rem;
     }
   }
 </style>

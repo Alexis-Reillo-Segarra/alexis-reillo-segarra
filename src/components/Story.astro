@@ -1,6 +1,7 @@
 ---
 import { useTranslations, type Lang } from '../i18n/ui';
 import { milestones, story } from '../data/content';
+import Tab from './Tab.astro';
 
 interface Props {
   lang: Lang;
@@ -10,8 +11,8 @@ const { lang } = Astro.props;
 const t = useTranslations(lang);
 ---
 
-<section class="section" id="story" aria-labelledby="story-title">
-  <h2 class="section__title" id="story-title"><span class="n">01</span>{t('nav.story')}</h2>
+<section class="section" id="story" aria-labelledby="story-title" data-file-name={`${t('nav.story')}.md`}>
+  <Tab id="story-title" label={t('nav.story')} />
   <div class="prose">
     {story[lang].map((paragraph) => <p>{paragraph}</p>)}
   </div>
@@ -58,7 +59,7 @@ const t = useTranslations(lang);
     display: block;
   }
 
-  @media (max-width: 40rem) {
+  @container (max-width: 40rem) {
     li {
       grid-template-columns: minmax(0, 1fr);
     }
