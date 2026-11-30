@@ -1,5 +1,10 @@
 {
-  "extends": "astro/tsconfigs/strict",
+  "extends": "astro/tsconfigs/strictest",
+  "compilerOptions": {
+    // The cloth and the wind index typed arrays thousands of times a frame, always in bounds: checking
+    // each read for undefined would fill them with `!` and catch nothing
+    "noUncheckedIndexedAccess": false
+  },
   "include": [".astro/types.d.ts", "**/*"],
   "exclude": ["dist"]
 }

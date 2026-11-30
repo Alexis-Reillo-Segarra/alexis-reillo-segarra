@@ -9,32 +9,43 @@ import Story from './Story.astro';
 import Projects from './Projects.astro';
 import Contact from './Contact.astro';
 import Caret from './Caret.astro';
-import type { Lang } from '../i18n/ui';
+import Legal from './Legal.astro';
+import type { Lang, Page } from '../i18n/ui';
 
 interface Props {
   lang: Lang;
+  /** The portfolio itself, or the privacy notice in the same window */
+  page?: Page;
 }
 
-const { lang } = Astro.props;
+const { lang, page = 'home' } = Astro.props;
 ---
 
-<Base lang={lang}>
+<Base lang={lang} page={page}>
   <Meadow />
   <!-- The desk: the words and the editor window on it. All of it is the blanket that falls (Rope.astro) -->
   <div class="desk" data-desk>
     <p class="phrase" lang="en" aria-hidden="true" data-phrase><span>actually,</span><span>i can</span></p>
     <div class="window">
-      <Header lang={lang} />
+      <Header lang={lang} page={page} />
       <div class="sheet" data-sheet tabindex="-1">
         <main id="main">
-          <Hero lang={lang} />
-          <Story lang={lang} />
-          <Projects lang={lang} />
-          <Contact lang={lang} />
+          {
+            page === 'home' ? (
+              <>
+                <Hero lang={lang} />
+                <Story lang={lang} />
+                <Projects lang={lang} />
+                <Contact lang={lang} />
+              </>
+            ) : (
+              <Legal lang={lang} />
+            )
+          }
         </main>
         <Caret />
       </div>
-      <StatusBar />
+      <StatusBar lang={lang} page={page} />
     </div>
   </div>
   <Rope lang={lang} />
@@ -43,10 +54,10 @@ const { lang } = Astro.props;
 <script>
   // Only the window scrolls: the keys that scroll a page scroll it, until something else has the focus.
   // The arrows, Home and End move the caret instead (Caret.astro), which brings the page along
-  const sheet = document.querySelector<HTMLElement>('[data-sheet]')!;
-  const keys = ['PageDown', 'PageUp', ' '];
+  const keys = new Set(['PageDown', 'PageUp', ' ']);
   addEventListener('keydown', (event) => {
-    if (document.activeElement === document.body && keys.includes(event.key)) sheet.focus({ preventScroll: true });
+    if (document.activeElement !== document.body || !keys.has(event.key)) return;
+    document.querySelector<HTMLElement>('[data-sheet]')?.focus({ preventScroll: true });
   });
 </script>
 

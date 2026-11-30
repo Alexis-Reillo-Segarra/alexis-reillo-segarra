@@ -1,14 +1,17 @@
 ---
-import { languages, paths, useTranslations, type Lang } from '../i18n/ui';
+import { languages, pages, paths, useTranslations, type Lang, type Page } from '../i18n/ui';
 import { profile } from '../data/content';
 import { zed } from '../data/icons';
 
 interface Props {
   lang: Lang;
+  page: Page;
 }
 
-const { lang } = Astro.props;
+const { lang, page } = Astro.props;
 const t = useTranslations(lang);
+// From the privacy notice, the sections are on the home page
+const home = page === 'home' ? '' : paths[lang];
 const sections = [
   { id: 'story', label: t('nav.story') },
   { id: 'projects', label: t('nav.projects') },
@@ -20,7 +23,7 @@ const codes = Object.keys(languages) as Lang[];
 <!-- Zed's title bar: the project, its branch, and here the sections and languages -->
 <header class="titlebar">
   <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
-  <a class="project" href="#top">{profile.name.toLowerCase().replace(' ', '-')}</a>
+  <a class="project" href={`${home}#top`}>{profile.name.toLowerCase().replace(' ', '-')}</a>
   <span class="branch" aria-hidden="true">
     <svg class="icon" viewBox="0 0 16 16"><path d={zed.branch} /></svg>
     main
@@ -30,8 +33,11 @@ const codes = Object.keys(languages) as Lang[];
       {
         sections.map(({ id, label }, i) => (
           <li>
-            <a href={`#${id}`}>
-              <span class="n">0{i + 1}</span> {label}
+            <a href={`${home}#${id}`}>
+              <span class="n" aria-hidden="true">
+                0{i + 1}
+              </span>{' '}
+              {label}
             </a>
           </li>
         ))
@@ -48,7 +54,7 @@ const codes = Object.keys(languages) as Lang[];
             </span>
           )}
           <a
-            href={paths[code]}
+            href={pages[page][code]}
             hreflang={code}
             lang={code}
             title={languages[code]}
@@ -63,12 +69,15 @@ const codes = Object.keys(languages) as Lang[];
 </header>
 
 <script>
-  // Both languages share the section anchors, so a switch lands on the section being read
-  for (const link of document.querySelectorAll<HTMLAnchorElement>('[data-lang]')) {
-    link.addEventListener('click', () => {
-      link.hash = location.hash;
-    });
-  }
+  // Both languages share the section anchors, so a switch lands on the section being read. Bound on each
+  // page, which brings its own title bar
+  document.addEventListener('astro:page-load', () => {
+    for (const link of document.querySelectorAll<HTMLAnchorElement>('[data-lang]')) {
+      link.addEventListener('click', () => {
+        link.hash = location.hash;
+      });
+    }
+  });
 </script>
 
 <style>
@@ -104,12 +113,16 @@ const codes = Object.keys(languages) as Lang[];
     font-weight: 500;
   }
 
+  /* As light as the rest of the bar: fainter wouldn't read against its grey */
   .branch {
     display: flex;
     align-items: center;
     gap: 0.4rem;
     margin-right: auto;
-    color: var(--faint);
+  }
+
+  .n {
+    color: inherit;
   }
 
   .icon {

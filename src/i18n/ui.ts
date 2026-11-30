@@ -3,6 +3,13 @@ export type Lang = keyof typeof languages;
 
 export const paths: Record<Lang, string> = { en: '/', es: '/es/' };
 
+/** The site's two pages, the home and the privacy notice, at their address in each language. */
+export type Page = 'home' | 'legal';
+export const pages: Record<Page, Record<Lang, string>> = {
+  home: paths,
+  legal: { en: '/privacy/', es: '/es/privacidad/' },
+};
+
 export const ui = {
   es: {
     'meta.description':
@@ -19,6 +26,11 @@ export const ui = {
     'projects.demo': 'demo',
     'projects.writeup': 'artículo',
     'contact.lead': '¿Hablamos?',
+    'legal.title': 'Privacidad y aviso legal',
+    'legal.description': 'Qué datos trata esta web, por qué y cómo ejercer tus derechos. Sin cookies.',
+    'legal.file': 'privacidad',
+    'status.legal': 'Privacidad',
+    'status.mute': 'Silenciar el prado',
     'mail.new': 'Mensaje nuevo',
     'mail.to': 'Para',
     'mail.subject': 'Asunto',
@@ -39,6 +51,11 @@ export const ui = {
     'projects.demo': 'demo',
     'projects.writeup': 'write-up',
     'contact.lead': 'Shall we talk?',
+    'legal.title': 'Privacy and legal notice',
+    'legal.description': 'What data this site processes, why, and how to exercise your rights. No cookies.',
+    'legal.file': 'privacy',
+    'status.legal': 'Privacy',
+    'status.mute': 'Mute the meadow',
     'mail.new': 'New message',
     'mail.to': 'To',
     'mail.subject': 'Subject',

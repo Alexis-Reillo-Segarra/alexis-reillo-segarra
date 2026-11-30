@@ -5,48 +5,82 @@
 <span class="caret" data-caret aria-hidden="true"></span>
 
 <script>
-  const sheet = document.querySelector<HTMLElement>('[data-sheet]')!;
-  const caret = sheet.querySelector<HTMLElement>('[data-caret]')!;
-  const lines = [...sheet.querySelectorAll<HTMLElement>('h1, h2, h3, p, li')].filter(
-    (el) => !el.querySelector('h1, h2, h3, p, li'),
-  );
-  let at: { node: Text; offset: number } | null = null;
+  /*
+   * Bound afresh to each page's sheet (astro:page-load), since a change of language or page swaps the
+   * window for the new one's; the listeners on the document stay, and find the sheet of the moment.
+   */
+  interface Point {
+    node: Text;
+    offset: number;
+  }
+
+  // The keys an editor moves its caret with; Shift extends the selection, Alt goes a word at a time
+  const moves: Partial<Record<string, readonly [direction: 'backward' | 'forward', unit: 'character' | 'line' | 'lineboundary']>> = {
+    ArrowLeft: ['backward', 'character'],
+    ArrowRight: ['forward', 'character'],
+    ArrowUp: ['backward', 'line'],
+    ArrowDown: ['forward', 'line'],
+    Home: ['backward', 'lineboundary'],
+    End: ['forward', 'lineboundary'],
+  };
+  // Safari's older way to find the text under a point, for the browsers without the newer one
+  const legacy: { caretRangeFromPoint?: (x: number, y: number) => Range | null } = document;
+
+  let sheet: HTMLElement | null = null;
+  let caret: HTMLElement | null = null;
+  let lines: HTMLElement[] = [];
+  let at: Point | null = null;
 
   // Text only, and only the page's: never the bars, nor what's only for screen readers or only for show
-  const readable = (node: Node) =>
+  const readable = (node: Node): node is Text =>
     node instanceof Text &&
     node.data.trim() !== '' &&
-    sheet.contains(node) &&
+    !!sheet?.contains(node) &&
     !node.parentElement?.closest('[data-caret], .sr-only, [aria-hidden="true"]');
 
   // A point in the page as a point in its text, the nearest text there is
-  const settle = (node: Node | null, offset: number) => {
-    if (!node || !sheet.contains(node)) return null;
+  const settle = (node: Node | null, offset: number): Point | null => {
+    if (!node || !sheet?.contains(node)) return null;
     if (node instanceof Text) return readable(node) ? { node, offset } : null;
     const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT, {
       acceptNode: (text) => (readable(text) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP),
     });
+    const next = (): Text | null => {
+      const text = walker.nextNode();
+      return text instanceof Text ? text : null;
+    };
     const child = node.childNodes[offset];
     if (child) {
       walker.currentNode = child;
-      const next = child instanceof Text && readable(child) ? child : (walker.nextNode() as Text | null);
-      if (next) return { node: next, offset: 0 };
+      const after = readable(child) ? child : next();
+      if (after) return { node: after, offset: 0 };
     }
     let last: Text | null = null;
     walker.currentNode = node;
-    for (let text = walker.nextNode() as Text | null; text; text = walker.nextNode() as Text | null) last = text;
+    for (let text = next(); text; text = next()) last = text;
     return last ? { node: last, offset: last.length } : null;
   };
 
-  const place = (point: { node: Text; offset: number } | null, reveal = false) => {
-    if (!point) return;
+  // Line and column as an editor counts them: a line per paragraph, heading or item, wrapped or not
+  const report = ({ node, offset }: Point) => {
+    const line = node.parentElement?.closest<HTMLElement>('h1, h2, h3, p, li');
+    if (!line) return;
+    const before = document.createRange();
+    before.setStart(line, 0);
+    before.setEnd(node, offset);
+    const col = before.toString().replace(/\s+/g, ' ').trimStart().length + 1;
+    document.dispatchEvent(new CustomEvent<CaretDetail>('caret', { detail: { line: lines.indexOf(line) + 1, col } }));
+  };
+
+  const place = (point: Point | null, reveal = false) => {
+    if (!point || !sheet || !caret) return;
     at = point;
     const range = document.createRange();
     range.setStart(point.node, Math.min(point.offset, point.node.length));
     range.collapse(true);
     const box = range.getClientRects()[0] ?? range.getBoundingClientRect();
     const frame = sheet.getBoundingClientRect();
-    const size = parseFloat(getComputedStyle(point.node.parentElement!).fontSize);
+    const size = parseFloat(getComputedStyle(point.node.parentElement ?? sheet).fontSize);
     const height = size * 1.2;
     caret.style.translate = `${box.left - frame.left + sheet.scrollLeft}px ${box.top + (box.height - height) / 2 - frame.top + sheet.scrollTop}px`;
     caret.style.height = `${height}px`;
@@ -58,57 +92,48 @@
     report(point);
   };
 
-  // Line and column as an editor counts them: a line per paragraph, heading or item, wrapped or not
-  const report = ({ node, offset }: { node: Text; offset: number }) => {
-    const line = node.parentElement!.closest<HTMLElement>('h1, h2, h3, p, li');
-    if (!line) return;
-    const before = document.createRange();
-    before.setStart(line, 0);
-    before.setEnd(node, offset);
-    const col = before.toString().replace(/\s+/g, ' ').trimStart().length + 1;
-    document.dispatchEvent(new CustomEvent('caret', { detail: { line: lines.indexOf(line) + 1, col } }));
-  };
-
+  // It opens at the end of the name, or the title
   const home = () => {
-    const name = sheet.querySelector('h1')!;
-    return settle(name, name.childNodes.length);
+    const title = sheet?.querySelector('h1');
+    return title ? settle(title, title.childNodes.length) : null;
   };
 
-  // A click puts it where the text was clicked, a drag at the end of what's selected
+  // Back where it was whenever the text moves under it
+  const redo = () => place(at ?? home());
+
+  // A click puts it where the text was clicked
+  const click = (event: MouseEvent) => {
+    if (!(event.target instanceof Element) || event.target.closest('a, button') || !getSelection()?.isCollapsed) return;
+    const hit = document.caretPositionFromPoint?.(event.clientX, event.clientY);
+    const range = hit ? null : legacy.caretRangeFromPoint?.(event.clientX, event.clientY);
+    place(hit ? settle(hit.offsetNode, hit.offset) : range ? settle(range.startContainer, range.startOffset) : null);
+  };
+
+  document.addEventListener('astro:page-load', () => {
+    sheet = document.querySelector<HTMLElement>('[data-sheet]');
+    caret = sheet?.querySelector<HTMLElement>('[data-caret]') ?? null;
+    if (!sheet) return;
+    lines = [...sheet.querySelectorAll<HTMLElement>('h1, h2, h3, p, li')].filter((el) => !el.querySelector('h1, h2, h3, p, li'));
+    at = null;
+    sheet.addEventListener('click', click);
+    redo();
+  });
+
+  // A drag leaves it at the end of what's selected
   document.addEventListener('selectionchange', () => {
     const selection = getSelection();
-    if (selection?.focusNode && sheet.contains(selection.focusNode)) {
-      place(settle(selection.focusNode, selection.focusOffset));
-    }
-  });
-  sheet.addEventListener('click', (event) => {
-    if ((event.target as Element).closest('a, button') || !getSelection()?.isCollapsed) return;
-    const doc = document as Document & {
-      caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null;
-    };
-    const hit = doc.caretPositionFromPoint?.(event.clientX, event.clientY);
-    const range = hit ? null : document.caretRangeFromPoint?.(event.clientX, event.clientY);
-    place(hit ? settle(hit.offsetNode, hit.offset) : range ? settle(range.startContainer, range.startOffset) : null);
+    if (selection?.focusNode && sheet?.contains(selection.focusNode)) place(settle(selection.focusNode, selection.focusOffset));
   });
 
-  // The keys an editor moves its caret with; Shift extends the selection, Alt goes a word at a time
-  const moves: Record<string, [string, string]> = {
-    ArrowLeft: ['backward', 'character'],
-    ArrowRight: ['forward', 'character'],
-    ArrowUp: ['backward', 'line'],
-    ArrowDown: ['forward', 'line'],
-    Home: ['backward', 'lineboundary'],
-    End: ['forward', 'lineboundary'],
-  };
   addEventListener('keydown', (event) => {
     const move = moves[event.key];
     const active = document.activeElement;
-    if (!move || !at || (active !== document.body && active !== sheet) || event.metaKey || event.ctrlKey) return;
+    if (!move || !at || !sheet || (active !== document.body && active !== sheet) || event.metaKey || event.ctrlKey) return;
     const selection = getSelection();
     if (!selection?.modify) return;
     event.preventDefault();
     if (!selection.focusNode || !sheet.contains(selection.focusNode)) selection.collapse(at.node, at.offset);
-    const from = { node: selection.focusNode!, offset: selection.focusOffset };
+    const from = { node: selection.focusNode, offset: selection.focusOffset };
     const [direction, unit] = move;
     selection.modify(event.shiftKey ? 'extend' : 'move', direction, event.altKey && unit === 'character' ? 'word' : unit);
     // It doesn't leave the page for the bars
@@ -117,13 +142,8 @@
     place(point, true);
   });
 
-  // Back where it was whenever the text moves under it
-  const redo = () => place(at ?? home());
   addEventListener('resize', redo);
   document.fonts.ready.then(redo);
-  redo();
-  // Again once every script has run, so the status bar, listening by then, hears where it starts
-  document.addEventListener('DOMContentLoaded', redo, { once: true });
 </script>
 
 <style>
@@ -138,8 +158,9 @@
     pointer-events: none;
   }
 
+  /* Blinks a few times after each move, then holds still: nothing on a page should blink on and on */
   .caret.is-blinking {
-    animation: blink 1.1s steps(1) 0.5s infinite;
+    animation: blink 1.1s steps(1) 0.5s 4;
   }
 
   @keyframes blink {

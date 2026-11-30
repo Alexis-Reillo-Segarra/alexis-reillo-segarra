@@ -16,7 +16,8 @@ const clouds = [
   photo sways in the wind on one canvas (meadow.ts), birds cross another, and the sun and clouds
   are CSS. Without WebGL, or with motion reduced, the photo just stands there.
 -->
-<div class="scene" aria-hidden="true" style={`--photo: url(${src})`} data-photo={src}>
+<!-- Kept from page to page, so the meadow goes on moving through a change of language -->
+<div class="scene" aria-hidden="true" style={`--photo: url(${src})`} data-photo={src} transition:persist="meadow">
   <div class="photo"></div>
   <canvas class="live" data-live></canvas>
   <div class="sun"></div>
@@ -25,19 +26,31 @@ const clouds = [
 </div>
 
 <script>
-  import { meadow } from '../scripts/meadow';
+  import { enter } from '../scripts/sound';
 
   const root = document.documentElement;
   const scene = document.querySelector<HTMLElement>('[data-photo]')!;
-  const life = meadow(scene, document.querySelector<HTMLElement>('[data-phrase]'));
+  const shown = () => root.classList.contains('meadow') || root.classList.contains('rehanging');
+  const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // The moving meadow is fetched once the cord is first pulled (meadow-ready), never on an ordinary visit.
+  // The words are each page's own, so they're looked up as the birds need them
+  let life: ReturnType<typeof import('../scripts/meadow').meadow> | null = null;
+  let loading: Promise<void> | null = null;
+  const load = () =>
+    (loading ??= import('../scripts/meadow').then(({ meadow }) => {
+      life = meadow(scene, () => document.querySelector<HTMLElement>('[data-phrase]'));
+    }));
+
   // Alive while it can be seen, which the page's classes say (Rope.astro)
   const check = () => {
-    const shown = root.classList.contains('meadow') || root.classList.contains('rehanging');
-    if (shown && !matchMedia('(prefers-reduced-motion: reduce)').matches) life.start();
-    else life.stop();
+    if (!root.classList.contains('meadow-ready')) return;
+    load().then(() => (shown() && !still() ? life?.start() : life?.stop()));
   };
   new MutationObserver(check).observe(root, { attributes: true, attributeFilter: ['class'] });
   check();
+  // Opened on the meadow (it fell earlier this visit): its sound, as soon as the browser allows
+  if (root.classList.contains('meadow')) enter();
 </script>
 
 <style>

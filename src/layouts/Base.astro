@@ -1,22 +1,28 @@
 ---
 import '@fontsource-variable/fira-code';
+// The latin subset, which every page needs at once: asked for up front, the text doesn't reflow under it
+import fira from '@fontsource-variable/fira-code/files/fira-code-latin-wght-normal.woff2?url';
 import '../styles/global.css';
 import Analytics from '@vercel/analytics/astro';
+import { ClientRouter } from 'astro:transitions';
 // Imported rather than left in public/, so each is served under a hash of its contents: browsers and link
 // previews keep icons by address, and only a new address makes them fetch a new picture
 import favicon from '../assets/favicon.png';
 import touchIcon from '../assets/apple-touch-icon.png';
 import preview from '../assets/og.png';
-import { paths, useTranslations, type Lang } from '../i18n/ui';
+import { pages, useTranslations, type Lang, type Page } from '../i18n/ui';
 import { profile } from '../data/content';
 
 interface Props {
   lang: Lang;
+  page: Page;
 }
 
-const { lang } = Astro.props;
+const { lang, page } = Astro.props;
 const t = useTranslations(lang);
-const title = `${profile.name} — ${profile.role}`;
+const paths = pages[page];
+const title = page === 'home' ? `${profile.name} — ${profile.role}` : `${t('legal.title')} — ${profile.name}`;
+const description = page === 'home' ? t('meta.description') : t('legal.description');
 // Link previews only take absolute addresses
 const url = new URL(paths[lang], Astro.site);
 const image = new URL(preview.src, Astro.site);
@@ -33,12 +39,13 @@ const image = new URL(preview.src, Astro.site);
         if (sessionStorage.getItem('meadow')) document.documentElement.classList.add('meadow', 'meadow-ready');
       } catch {}
     </script>
+    <link rel="preload" href={fira} as="font" type="font/woff2" crossorigin />
     <title>{title}</title>
-    <meta name="description" content={t('meta.description')} />
+    <meta name="description" content={description} />
     <meta name="color-scheme" content="dark light" />
     <meta name="theme-color" content="#3b414d" />
     <meta property="og:title" content={title} />
-    <meta property="og:description" content={t('meta.description')} />
+    <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
     <meta property="og:url" content={url} />
     <meta property="og:site_name" content={profile.name} />
@@ -51,7 +58,7 @@ const image = new URL(preview.src, Astro.site);
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:creator" content={`@${new URL(profile.x).pathname.slice(1)}`} />
     <meta name="twitter:title" content={title} />
-    <meta name="twitter:description" content={t('meta.description')} />
+    <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={image} />
     <meta name="twitter:image:alt" content={title} />
     <link rel="canonical" href={url} />
@@ -60,6 +67,8 @@ const image = new URL(preview.src, Astro.site);
     <link rel="alternate" hreflang="es" href={paths.es} />
     <link rel="alternate" hreflang="en" href={paths.en} />
     <Analytics />
+    <!-- Pages change in place, so the meadow and its sound carry on through a change of language -->
+    <ClientRouter />
   </head>
   <body>
     <a class="skip-link" href="#main">{t('nav.skip')}</a>

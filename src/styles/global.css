@@ -9,7 +9,7 @@
   --chrome: #3b414d;
   --fg: #dce0e5;
   --muted: #a9afbc;
-  --faint: #878a98;
+  --faint: #9094a3; /* Zed's #878a98, lifted to 4.5:1 on the editor */
   --line: #363c46;
   --border: #464b57;
   --accent: #74ade8;
@@ -31,7 +31,7 @@
   --chrome: #dcdcdd;
   --fg: #242529;
   --muted: #58585a;
-  --faint: #7e8086;
+  --faint: #707277; /* Zed's #7e8086, deepened to 4.5:1 on the editor */
   --line: #dfdfe0;
   --border: #c9c9ca;
   --accent: #5c78e2;

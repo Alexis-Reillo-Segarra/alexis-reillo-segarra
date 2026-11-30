@@ -114,9 +114,9 @@ interface Bird {
 
 /**
  * Sets the meadow going in the scene, from its photo (`data-photo`), and holds it still when asked. The
- * birds keep clear of `words` on their way across.
+ * birds keep clear of the words `words` finds on their way across.
  */
-export function meadow(scene: HTMLElement, words: HTMLElement | null) {
+export function meadow(scene: HTMLElement, words: () => HTMLElement | null) {
   const photo = scene.querySelector<HTMLElement>('.photo')!;
   const live = scene.querySelector<HTMLCanvasElement>('[data-live]')!;
   const air = scene.querySelector<HTMLCanvasElement>('[data-air]')!;
@@ -166,7 +166,7 @@ export function meadow(scene: HTMLElement, words: HTMLElement | null) {
 
   // Open sky to fly through: above the words, or between them and the treetops
   const lane = () => {
-    const box = words?.getBoundingClientRect();
+    const box = words()?.getBoundingClientRect();
     const treetops = h * 0.48;
     const lanes = box
       ? ([

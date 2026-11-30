@@ -1,19 +1,23 @@
-"""The site's pictures, made from the avatar, the meadow and the profile photo.
+"""The site's pictures and the meadow's sound, made from the avatar, the meadow, the profile photo and
+a recording of birdsong.
 
 The avatar becomes the favicon and the touch icon, and sits in the link preview, which is drawn as a Zed
 window in One Dark. The meadow with its words is the README banner; without them it is the backdrop the
 page falls away to (src/assets/meadow.jpg), where the words are set as live text instead. The avatar,
-whole, and the photo are the faces on the previews of the profiles the contact links go to.
+whole, and the photo are the faces on the previews of the profiles the contact links go to. The sound
+is the recording without its silent start and end, which plays on a loop over the meadow; it takes
+ffmpeg.
 
     python3 -m pip install pillow
     python3 scripts/assets.py --avatar avatar.jpg --meadow meadow.jpg --sky meadow-without-words.jpg \
-      --photo photo.jpg
+      --photo photo.jpg --sound birdsong.mp3
 
-Writes src/assets/favicon.png, apple-touch-icon.png, og.png, meadow.jpg, avatar.jpg and photo.jpg, and
-assets/banner.jpg.
+Writes src/assets/favicon.png, apple-touch-icon.png, og.png, meadow.jpg, avatar.jpg, photo.jpg and
+meadow.mp3, and assets/banner.jpg.
 """
 
 import argparse
+import subprocess
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
@@ -87,6 +91,7 @@ def main():
     parser.add_argument('--meadow', type=Path, required=True, help='the meadow with "actually, i can" on it')
     parser.add_argument('--sky', type=Path, required=True, help='the same meadow without the words')
     parser.add_argument('--photo', type=Path, required=True, help='the LinkedIn photo, cropped square')
+    parser.add_argument('--sound', type=Path, required=True, help='the birdsong recording')
     args = parser.parse_args()
 
     out = ROOT / 'src/assets'
@@ -103,6 +108,22 @@ def main():
 
     # Kept at full size: the site serves it through Astro, which compresses it
     Image.open(args.sky).convert('RGB').save(out / 'meadow.jpg', quality=90, optimize=True)
+
+    # 0:05 to 4:30 of the recording, which is silence either side. Its loudness swings thirtyfold, from a
+    # near-silent start to loud birdsong and back, so it's evened out to sit level in the background: the
+    # birds' peaks squeezed, the loudness smoothed over a quarter of a minute, then held at -24 LUFS within
+    # 3 LU. Half a second's fade at each end
+    level = ','.join([
+        'acompressor=threshold=-26dB:ratio=3:attack=20:release=400',
+        'dynaudnorm=f=500:g=31:p=0.5:m=4',
+        'loudnorm=I=-24:LRA=3:TP=-6',
+        'afade=t=in:d=0.5,afade=t=out:st=264.5:d=0.5',
+    ])
+    subprocess.run(
+        ['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-ss', '5', '-to', '270', '-i', str(args.sound),
+         '-af', level, '-ar', '44100', '-c:a', 'libmp3lame', '-b:a', '96k', str(out / 'meadow.mp3')],
+        check=True,
+    )
 
 
 if __name__ == '__main__':

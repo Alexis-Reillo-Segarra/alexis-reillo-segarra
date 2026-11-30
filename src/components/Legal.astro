@@ -1,0 +1,183 @@
+---
+import { useTranslations, type Lang } from '../i18n/ui';
+import { profile } from '../data/content';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = useTranslations(lang);
+const mail = `<a href="mailto:${profile.email}">${profile.email}</a>`;
+const link = (href: string, text: string) => `<a href="${href}" target="_blank" rel="noopener noreferrer">${text}</a>`;
+
+/*
+ * The privacy notice (GDPR art. 13) and the legal notice (LSSI art. 10), in a file of its own. Each
+ * paragraph is markup written here, never anything from outside, so it's set as HTML.
+ */
+const copy: Record<Lang, { updated: string; parts: { title: string; body: string[] }[] }> = {
+  es: {
+    updated: 'Actualizado el 30 de noviembre de 2026.',
+    parts: [
+      {
+        title: 'Quién está detrás',
+        body: [
+          `Esta web es el portafolio personal de ${profile.name} Segarra. Para cualquier cuestión sobre ella o sobre tus datos, escríbeme a ${mail}.`,
+        ],
+      },
+      {
+        title: 'Qué datos se tratan y por qué',
+        body: [
+          `<strong>Al visitarla.</strong> La web está alojada en Vercel Inc., que, como cualquier servidor, recibe tu dirección IP y los datos técnicos de cada petición (navegador, página, hora) para servírtela y protegerla de abusos. Lo hace por encargo mío. La base es el interés legítimo en que la web funcione y sea segura (art. 6.1.f del RGPD).`,
+          `<strong>Estadísticas.</strong> Uso Vercel Web Analytics para saber cuántas visitas recibe la web y qué se lee. No usa cookies ni guarda nada en tu dispositivo: distingue las visitas con un código calculado a partir de cada petición, que se descarta a las 24 horas y no permite seguirte de un día a otro ni entre webs. Yo solo veo cifras agregadas. La base es el interés legítimo en conocer el uso de la web (art. 6.1.f), y puedes oponerte escribiéndome. ${link('https://vercel.com/docs/analytics/privacy-policy', 'Cómo lo explica Vercel')}.`,
+          `<strong>Si me escribes.</strong> Uso tu dirección y tu mensaje solo para contestarte, mientras dure la conversación. El correo lo gestiona Google (Gmail). La base es tu consentimiento al escribirme (art. 6.1.a).`,
+          'No vendo ni cedo datos a nadie más.',
+        ],
+      },
+      {
+        title: 'Fuera de la Unión Europea',
+        body: [
+          'Vercel y Google son empresas de EE. UU. Ambas están adheridas al Marco de Privacidad de Datos UE-EE. UU. y usan las cláusulas contractuales tipo de la Comisión Europea, que protegen tus datos allí.',
+        ],
+      },
+      {
+        title: 'Cookies',
+        body: [
+          'Esta web no usa cookies. Solo si tiras de la cuerda de arriba a la derecha guarda en tu navegador dos datos técnicos, que se borran al cerrar la pestaña:',
+          '<code>meadow</code>, para que la página siga en el prado si recargas, y <code>sound</code>, si has silenciado su sonido.',
+          'Son necesarios para algo que tú mismo activas, así que no requieren consentimiento (art. 22.2 de la LSSI).',
+        ],
+      },
+      {
+        title: 'Tus derechos',
+        body: [
+          `Puedes pedir acceso a tus datos, rectificarlos o suprimirlos, oponerte a su tratamiento o pedir su limitación o portabilidad escribiendo a ${mail}. Si crees que no lo he atendido como debía, puedes reclamar ante la ${link('https://www.aepd.es', 'Agencia Española de Protección de Datos')}.`,
+        ],
+      },
+      {
+        title: 'Accesibilidad',
+        body: [
+          'La web toma como referencia las pautas WCAG 2.2, nivel AA. Se puede recorrer con el teclado y con lector de pantalla, respeta la preferencia de reducir el movimiento, y el sonido del prado se silencia desde la barra de estado. Si encuentras alguna barrera, escríbeme y la corrijo.',
+        ],
+      },
+      {
+        title: 'Enlaces',
+        body: ['Los enlaces a LinkedIn, GitHub y X llevan a esos servicios, que tienen sus propias condiciones y políticas.'],
+      },
+    ],
+  },
+  en: {
+    updated: 'Updated on 30 November 2026.',
+    parts: [
+      {
+        title: 'Who is behind it',
+        body: [
+          `This site is the personal portfolio of ${profile.name} Segarra. For anything about it or about your data, write to me at ${mail}.`,
+        ],
+      },
+      {
+        title: 'What data is processed and why',
+        body: [
+          `<strong>When you visit.</strong> The site is hosted by Vercel Inc., which, like any server, receives your IP address and the technical details of each request (browser, page, time) to serve it to you and protect it from abuse. It does so on my behalf. The basis is the legitimate interest in the site working and being secure (art. 6(1)(f) GDPR).`,
+          `<strong>Statistics.</strong> I use Vercel Web Analytics to know how many visits the site gets and what is read. It uses no cookies and stores nothing on your device: it tells visits apart by a code worked out from each request, which is discarded after 24 hours and can't follow you from one day to the next or across sites. I only see totals. The basis is the legitimate interest in knowing how the site is used (art. 6(1)(f)), and you can object by writing to me. ${link('https://vercel.com/docs/analytics/privacy-policy', 'How Vercel explains it')}.`,
+          `<strong>If you write to me.</strong> I use your address and your message only to reply, for as long as the conversation lasts. The email is handled by Google (Gmail). The basis is your consent in writing to me (art. 6(1)(a)).`,
+          'I don’t sell or pass on data to anyone else.',
+        ],
+      },
+      {
+        title: 'Outside the European Union',
+        body: [
+          'Vercel and Google are US companies. Both take part in the EU-US Data Privacy Framework and use the European Commission’s standard contractual clauses, which protect your data there.',
+        ],
+      },
+      {
+        title: 'Cookies',
+        body: [
+          'This site uses no cookies. Only if you pull the cord in the top right corner does it keep two technical details in your browser, which are cleared when you close the tab:',
+          '<code>meadow</code>, so the page stays on the meadow if you reload, and <code>sound</code>, if you muted its sound.',
+          'They’re needed for something you turn on yourself, so they need no consent (art. 22(2) of the Spanish LSSI).',
+        ],
+      },
+      {
+        title: 'Your rights',
+        body: [
+          `You can ask for access to your data, to correct or erase it, object to its processing, or ask for it to be restricted or handed over, by writing to ${mail}. If you think I haven’t dealt with it as I should, you can complain to the ${link('https://www.aepd.es', 'Spanish Data Protection Agency')}.`,
+        ],
+      },
+      {
+        title: 'Accessibility',
+        body: [
+          'The site takes the WCAG 2.2 guidelines, level AA, as its reference. It can be used with a keyboard and a screen reader, it follows the preference to reduce motion, and the meadow’s sound can be muted from the status bar. If you find a barrier, write to me and I’ll fix it.',
+        ],
+      },
+      {
+        title: 'Links',
+        body: ['The links to LinkedIn, GitHub and X go to those services, which have their own terms and policies.'],
+      },
+    ],
+  },
+};
+const { updated, parts } = copy[lang];
+---
+
+<section class="section legal" id="top" data-file-name={`${t('legal.file')}.md`}>
+  <h1>{t('legal.title')}</h1>
+  <p class="updated">{updated}</p>
+  {
+    parts.map(({ title, body }) => (
+      <>
+        <h2>
+          <span class="hash" aria-hidden="true">
+            ##{' '}
+          </span>
+          {title}
+        </h2>
+        {body.map((paragraph) => (
+          <p set:html={paragraph} />
+        ))}
+      </>
+    ))
+  }
+</section>
+
+<style>
+  .legal {
+    margin-top: clamp(2.5rem, 9cqh, 4.5rem);
+  }
+
+  h1 {
+    font-size: clamp(1.75rem, 5cqw, 2.5rem);
+    font-weight: 600;
+    line-height: 1.15;
+  }
+
+  .updated {
+    margin-top: 0.75rem;
+    color: var(--muted);
+    font-size: 0.875rem;
+  }
+
+  /* Headings as Markdown writes them */
+  h2 {
+    margin: 2.5rem 0 0.75rem;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  .hash {
+    color: var(--faint);
+  }
+
+  p + p {
+    margin-top: 0.75em;
+  }
+
+  p :global(strong) {
+    font-weight: 600;
+  }
+
+  p :global(code) {
+    color: var(--accent);
+    font-family: inherit;
+  }
+</style>

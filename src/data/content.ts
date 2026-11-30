@@ -30,15 +30,15 @@ export const profiles = {
 export const story: Record<Lang, string[]> = {
   es: [
     'Construyo productos de principio a fin: desde entender el problema hasta diseñar la solución, programarla, lanzarla y medir si de verdad sirve.',
-    'Empecé en 2021 con el ciclo de Desarrollo de Aplicaciones Web en el IES Mare Nostrum, en Alicante. En 2023 llegó GFT Technologies: casi tres años como backend developer, construyendo la base sobre la que se sostiene un producto. Desde mayo de 2026 soy fullstack developer en Grupo gtt, y por el camino fundé Blck Belt, mi consultoría de IA.',
+    'Empecé en 2021 con el ciclo de Desarrollo de Aplicaciones Web en el IES Mare Nostrum, en Alicante. En 2023 llegó GFT Technologies: casi tres años como backend developer, construyendo la base sobre la que se sostiene un producto. Desde mayo de 2026 soy fullstack developer en Grupo gtt.',
     'La IA es mi herramienta favorita, no el objetivo: lo que me mueve es crear productos útiles, bien hechos y que la gente use de verdad. Aquí iré dejando lo que construya.',
-    'Fuera de la pantalla: café, rutas de montaña y deporte.',
+    'Y bueno, en mi tiempo libre suelo perderme por alguna ruta de montaña, hacer deporte y, cómo no, tomarme un buen café.',
   ],
   en: [
     'I build products end to end: from understanding the problem to designing the solution, building it, shipping it and measuring whether it really helps.',
-    'It started in 2021, studying Web Application Development at IES Mare Nostrum in Alicante. In 2023 came GFT Technologies: almost three years as a backend developer, building the foundations a product stands on. Since May 2026 I have been a fullstack developer at Grupo gtt, and along the way I founded Blck Belt, my AI consultancy.',
+    'It started in 2021, studying Web Application Development at IES Mare Nostrum in Alicante. In 2023 came GFT Technologies: almost three years as a backend developer, building the foundations a product stands on. Since May 2026 I have been a fullstack developer at Grupo gtt.',
     'AI is my favourite tool, not the goal: what drives me is making products that are useful, well made and actually used. This is where I will share what I build.',
-    'Away from the screen: coffee, mountain trails and sport.',
+    'And in my free time I tend to lose myself on a mountain trail, do some sport and, of course, enjoy a good coffee.',
   ],
 };
 

@@ -1,5 +1,5 @@
 ---
-import { useTranslations, type Lang } from '../i18n/ui';
+import { ui, useTranslations, type Lang } from '../i18n/ui';
 
 interface Props {
   lang: Lang;
@@ -13,7 +13,8 @@ const t = useTranslations(lang);
   A cord hangs from the top right corner. The fifth pull lets the page fall like a blanket onto the
   meadow behind (Meadow.astro), all at once. One more pull hangs it back up.
 -->
-<div class="rope" data-rope>
+<!-- Kept from page to page, the pulls it has had with it, while the window changes under it -->
+<div class="rope" data-rope transition:persist="rope">
   <svg viewBox="0 0 64 280" aria-hidden="true">
     <path class="cord" data-cord d="M32 0L32 96" />
     <path class="twist" data-twist d="M32 0L32 96" />
@@ -22,11 +23,19 @@ const t = useTranslations(lang);
       <rect class="ring" x="-3" y="-3" width="6" height="5" rx="1.5" />
     </g>
   </svg>
-  <button type="button" class="handle" data-handle aria-label={t('rope.label')}></button>
+  <button
+    type="button"
+    class="handle"
+    data-handle
+    aria-label={t('rope.label')}
+    data-label-es={ui.es['rope.label']}
+    data-label-en={ui.en['rope.label']}>
+  </button>
 </div>
 
 <script>
-  import { fall } from '../scripts/blanket';
+  import type { fall } from '../scripts/blanket';
+  import { enter, leave, prime } from '../scripts/sound';
 
   const root = document.documentElement;
   const rope = document.querySelector<HTMLElement>('[data-rope]')!;
@@ -34,10 +43,27 @@ const t = useTranslations(lang);
   const cord = rope.querySelector<SVGPathElement>('[data-cord]')!;
   const twist = rope.querySelector<SVGPathElement>('[data-twist]')!;
   const pull = rope.querySelector<SVGGElement>('[data-pull]')!;
-  const desk = document.querySelector<HTMLElement>('[data-desk]')!;
-  const sheet = document.querySelector<HTMLElement>('[data-sheet]')!;
   const scene = document.querySelector<HTMLElement>('[data-photo]')!;
+  // The window is each page's own, so it's looked up when it's needed rather than kept
+  const desk = () => document.querySelector<HTMLElement>('[data-desk]');
+  const sheet = () => document.querySelector<HTMLElement>('[data-sheet]');
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // The cloth is fetched on the first pull, so the visitors who never pull don't load it
+  let drape: typeof fall | null = null;
+  const ready = () => import('../scripts/blanket').then((module) => (drape = module.fall));
+
+  // A change of page puts the new page's attributes on <html>: the meadow's classes are carried over
+  let kept: string[] = [];
+  document.addEventListener('astro:before-swap', () => {
+    kept = ['meadow', 'meadow-ready'].filter((name) => root.classList.contains(name));
+  });
+  document.addEventListener('astro:after-swap', () => root.classList.add(...kept));
+  // And the cord, kept, is told in the new page's language
+  document.addEventListener('astro:page-load', () => {
+    const label = handle.dataset[root.lang === 'es' ? 'labelEs' : 'labelEn'];
+    if (label) handle.setAttribute('aria-label', label);
+  });
 
   /* ------------------------------------------------ the cord: a bead on a spring */
 
@@ -146,23 +172,29 @@ const t = useTranslations(lang);
     if (busy) return;
     if (root.classList.contains('meadow')) return rehang();
     pulls++;
-    // From the first pull the photo starts to load, so it's there by the time the page falls
+    // From the first pull the photo and the sound start to load, so they're there by the time the page
+    // falls; and a pull is a click, which a browser needs before it lets any sound play
+    prime();
     if (!root.classList.contains('meadow-ready')) {
       root.classList.add('meadow-ready');
-      new Image().src = scene.dataset.photo!;
+      const photo = scene.dataset['photo'];
+      if (photo) new Image().src = photo;
+      ready();
     }
     if (pulls >= PULLS) drop();
   }
 
   function drop() {
     busy = true;
-    const done = still() ? null : fall(desk);
+    enter();
+    const page = desk();
+    const done = still() || !drape || !page ? null : drape(page);
     if (!done) root.classList.add('fading');
     // Swapped in the same task the blanket's first frame is drawn, so nothing shows in between
     const land = () => {
       root.classList.remove('fading');
       root.classList.add('meadow', 'arriving');
-      sheet.scrollTo({ top: 0, behavior: 'instant' });
+      sheet()?.scrollTo({ top: 0, behavior: 'instant' });
       try {
         sessionStorage.setItem('meadow', '1');
       } catch {}
@@ -183,23 +215,24 @@ const t = useTranslations(lang);
   function settle() {
     busy = false;
     pulls = 0;
-    sheet.focus({ preventScroll: true });
+    sheet()?.focus({ preventScroll: true });
   }
 
   // The page drops back in from above, and the meadow behind is hidden once it's covered
   function rehang() {
     busy = true;
+    leave();
     try {
       sessionStorage.removeItem('meadow');
     } catch {}
     root.classList.remove('meadow');
-    sheet.scrollTo({ top: 0, behavior: 'instant' });
+    sheet()?.scrollTo({ top: 0, behavior: 'instant' });
     // So the status bar reads the page afresh
-    sheet.dispatchEvent(new Event('scroll'));
+    sheet()?.dispatchEvent(new Event('scroll'));
     const time = still() ? 0 : 1000;
     if (time) {
       root.classList.add('rehanging');
-      desk.animate([{ translate: '0 -100dvh' }, { translate: '0 0' }], {
+      desk()?.animate([{ translate: '0 -100dvh' }, { translate: '0 0' }], {
         duration: time,
         easing: 'cubic-bezier(0.3, 1.25, 0.45, 1)',
       });

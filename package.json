@@ -8,7 +8,8 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "astro check && astro build",
+    "check": "astro check",
     "preview": "astro preview"
   },
   "dependencies": {
@@ -17,6 +18,8 @@
     "astro": "^7.3.5"
   },
   "devDependencies": {
-    "@types/node": "^26.6.4"
+    "@astrojs/check": "^0.9.12",
+    "@types/node": "^26.6.4",
+    "typescript": "^6.0.3"
   }
 }
