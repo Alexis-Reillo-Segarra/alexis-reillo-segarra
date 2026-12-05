@@ -4,7 +4,7 @@ type Localized = Record<Lang, string>;
 
 export const profile = {
   name: 'Alexis Reillo',
-  role: 'Forward Deployed Engineer',
+  role: 'Product Engineer',
   email: 'alexisreillo12@gmail.com',
   linkedin: 'https://www.linkedin.com/in/alexis-reillo-segarra',
   github: 'https://github.com/Alexis-Reillo-Segarra',
