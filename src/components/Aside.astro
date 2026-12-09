@@ -1,0 +1,321 @@
+---
+/*
+ * The column that stays put while the page scrolls: the name and what's beside it, the index of the
+ * sections, and a bar with the time in Alicante, the other language, the command menu and the theme. On a
+ * narrow screen it heads the page, and the index floats along the bottom.
+ */
+import Signature from './Signature.astro';
+import { facts, profile } from '../data/content';
+import { languages, otherLang, pages, sections, useTranslations, type Lang, type Page } from '../i18n/ui';
+import { ageOn, dayIn } from '../utils/age';
+import { numbered, typed } from '../utils/motion';
+
+interface Props {
+  lang: Lang;
+  page: Page;
+}
+
+const { lang, page } = Astro.props;
+const t = useTranslations(lang);
+const other = otherLang(lang);
+// The age as of the build; the visit puts it right if a birthday has come since (scripts/site.ts)
+const rows = [
+  { label: t('fact.age'), value: String(ageOn(facts.born, dayIn(facts.timeZone))), age: true },
+  { label: t('fact.place'), value: facts.place[lang], age: false },
+];
+// The sections are on the portfolio's page: from the privacy notice, back there
+const anchor = (id: string) => (page === 'home' ? `#${id}` : `${pages.home[lang]}#${id}`);
+---
+
+<header class="aside">
+  <div class="who">
+    <Signature heading={page === 'home'} />
+    <p class="role" data-type style={typed(profile.role, 0.55)}>{profile.role}</p>
+    <dl class="facts">
+      {
+        rows.map(({ label, value, age }, i) => (
+          <div style={`--row:${String(i)}`}>
+            <dt data-type style={typed(label, 0.7 + i * 0.12)}>
+              {label}
+            </dt>
+            <dd data-type data-age={age ? '' : undefined} style={typed(value, 0.78 + i * 0.12)}>
+              {value}
+            </dd>
+          </div>
+        ))
+      }
+    </dl>
+  </div>
+
+  <nav class="nav" data-nav aria-label={t('nav.sections')}>
+    <ol>
+      {
+        sections.map((key, i) => {
+          const label = t(`section.${key}`);
+          return (
+            <li>
+              <a href={anchor(label)} data-type style={typed(`${numbered(i)} ${label}`, 1 + i * 0.08)}>
+                <span class="num">{numbered(i)}</span>
+                <span class="label">{label}</span>
+              </a>
+            </li>
+          );
+        })
+      }
+    </ol>
+  </nav>
+
+  <div class="bar">
+    <span class="time"><span>{facts.city}</span> <span data-clock>--:--</span></span>
+    <span class="tools">
+      <a class="lang" href={pages[page][other]} hreflang={other} lang={other} aria-label={languages[other]}>
+        {other.toUpperCase()}
+      </a>
+      <button type="button" class="kbd" data-palette-open data-label={t('palette.open')} aria-label={`${t('palette.open')} (Ctrl K)`}>
+        Ctrl K
+      </button>
+      <button type="button" class="icon" data-theme-toggle aria-label={t('theme.toggle')}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"
+          ><circle cx="12" cy="12" r="5"></circle><path
+            d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"
+          ></path></svg
+        >
+      </button>
+    </span>
+  </div>
+</header>
+
+<style>
+  .aside {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    display: flex;
+    flex-direction: column;
+    gap: 2.5rem;
+    padding: 1.75rem 2.5rem;
+    box-sizing: border-box;
+  }
+
+  /* Its edge, drawn down the page as it loads */
+  .aside::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 1px;
+    background: var(--line);
+    transform-origin: top;
+    animation: draw-y 0.9s cubic-bezier(0.6, 0, 0.2, 1) both;
+  }
+
+  .role {
+    margin: 0.9rem 0 0;
+    color: var(--muted);
+    font-size: 1.05rem;
+  }
+
+  .facts {
+    margin: 2rem 0 0;
+    font-size: 0.95rem;
+  }
+
+  .facts div {
+    position: relative;
+    display: grid;
+    grid-template-columns: 7rem 1fr;
+    padding: 0.6rem 0;
+  }
+
+  /* Its rules, drawn across as it loads */
+  .facts div::before,
+  .facts div:last-child::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: var(--line);
+    transform-origin: left;
+    animation: draw-x 0.7s cubic-bezier(0.6, 0, 0.2, 1) calc(0.35s + var(--row) * 0.1s) both;
+  }
+
+  .facts div::before {
+    top: 0;
+  }
+
+  .facts div:last-child::after {
+    bottom: 0;
+  }
+
+  .facts dt {
+    color: var(--muted);
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    align-self: center;
+  }
+
+  .facts dd {
+    margin: 0;
+  }
+
+  .nav ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.35rem;
+  }
+
+  .nav a {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.9rem;
+    color: var(--muted);
+    font-size: 1.05rem;
+    font-weight: 400;
+    transition:
+      color 0.25s,
+      font-weight 0.25s;
+  }
+
+  .nav a:hover,
+  .nav a[aria-current] {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .num {
+    font-size: 0.75rem;
+    font-weight: 400;
+    color: var(--muted);
+  }
+
+  .nav a[aria-current] .num {
+    color: var(--accent);
+  }
+
+  .bar {
+    margin-top: auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.78rem;
+    color: var(--muted);
+    animation: rise 0.5s ease-out 1.2s both;
+  }
+
+  .tools {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .lang,
+  .kbd,
+  .icon {
+    color: var(--muted);
+    transition: color 0.2s;
+  }
+
+  .lang:hover,
+  .kbd:hover,
+  .icon:hover {
+    color: var(--ink);
+  }
+
+  .lang {
+    padding: 0.25rem;
+    font-size: 0.75rem;
+  }
+
+  .kbd {
+    padding: 0.25rem 0.5rem;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    font-size: 0.75rem;
+  }
+
+  .icon {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+  }
+
+  .icon svg {
+    width: 1.1rem;
+    height: 1.1rem;
+  }
+
+  /* A narrow screen: the column heads the page, its index floats along the bottom */
+  @media (max-width: 64rem) {
+    .aside {
+      position: relative;
+      height: auto;
+      gap: 1.5rem;
+      padding: 1.25rem 1.25rem 2rem;
+    }
+
+    /* Its edge along the bottom, drawn across */
+    .aside::after {
+      top: auto;
+      left: 0;
+      width: auto;
+      height: 1px;
+      transform-origin: left;
+      animation-name: draw-x;
+    }
+
+    .bar {
+      order: -1;
+      margin: 0;
+    }
+
+    .nav {
+      position: fixed;
+      left: 50%;
+      bottom: 1rem;
+      z-index: 30;
+      translate: -50% 0;
+      padding: 0.45rem 0.6rem;
+      border: 1px solid var(--line);
+      border-radius: 99px;
+      background: color-mix(in srgb, var(--bg) 85%, transparent);
+      backdrop-filter: blur(10px);
+    }
+
+    .nav ol {
+      grid-auto-flow: column;
+      gap: 0.25rem;
+    }
+
+    .nav a {
+      padding: 0.35rem 0.6rem;
+      gap: 0.4rem;
+      font-size: 0.85rem;
+    }
+
+    /* Only the current one's name shows; the rest keep theirs for screen readers, so no link is a bare
+       number to them */
+    .nav a:not([aria-current]) .label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .aside::after,
+    .facts div::before,
+    .facts div:last-child::after,
+    .bar {
+      animation: none;
+    }
+  }
+</style>

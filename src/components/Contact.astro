@@ -1,12 +1,16 @@
 ---
+/*
+ * Contact: the line that opens it, the ways to reach you, each with a card that shows what opening it
+ * shows, in small (under the link, from the pointer or the keyboard), the address to copy, and the
+ * privacy notice.
+ */
 import { getImage } from 'astro:assets';
-import { useTranslations, type Lang } from '../i18n/ui';
-import { profile, profiles } from '../data/content';
-import { icons } from '../data/icons';
+import readmeBanner from '../../assets/banner.png';
 import avatar from '../assets/avatar.jpg';
+import header from '../assets/header.jpg';
 import photo from '../assets/photo.jpg';
-import header from '../../assets/banner.jpg';
-import Tab from './Tab.astro';
+import { profile, profiles } from '../data/content';
+import { pages, useTranslations, type Lang } from '../i18n/ui';
 
 interface Props {
   lang: Lang;
@@ -14,163 +18,154 @@ interface Props {
 
 const { lang } = Astro.props;
 const t = useTranslations(lang);
-const path = (url: string) => new URL(url).pathname.replace(/^\/|\/$/g, '');
-// The meadow with its words, which every one of the profiles wears as its header
+const path = (url: string): string => new URL(url).pathname.replace(/^\/|\/$/g, '');
+const site = Astro.site ? Astro.site.hostname.replace(/^www\./, '') : '';
+// The meadow with its words, which LinkedIn and X wear as the header; and the README the GitHub profile
+// shows (this repository's own), as small as the cards show them
 const banner = await getImage({ src: header, width: 640, format: 'webp' });
-const site = new URL(Astro.site!).hostname.replace(/^www\./, '');
-const channels = [
-  { kind: 'mail', label: 'Email', icon: icons.mail, href: `mailto:${profile.email}` },
-  { kind: 'linkedin', label: 'LinkedIn', icon: icons.linkedin, href: profile.linkedin },
-  { kind: 'github', label: 'GitHub', icon: icons.github, href: profile.github },
-  { kind: 'x', label: 'X', icon: icons.x, href: profile.x },
-] as const;
+const readme = await getImage({ src: readmeBanner, width: 560, format: 'webp' });
+const arrow = 'M7 17L17 7M8 7h9v9';
 ---
 
-<section class="section" id="contact" aria-labelledby="contact-title" data-file-name={`${t('nav.contact')}.md`}>
-  <Tab id="contact-title" label={t('nav.contact')} />
-  <p class="lead">{t('contact.lead')}</p>
-  <ul class="channels">
-    {
-      channels.map(({ kind, label, icon, href }) => {
-        const external = kind !== 'mail';
-        return (
-          <li>
-            <a
-              href={href}
-              aria-label={label}
-              target={external ? '_blank' : undefined}
-              rel={external ? 'noopener noreferrer' : undefined}>
-              <svg viewBox="0 0 24 24" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">
-                <path d={icon} />
-              </svg>
-            </a>
-            {/* What opening the link shows, in small: each looks as the profile itself does */}
-            <span class:list={['card', kind]} aria-hidden="true">
-              {kind === 'mail' && (
-                <>
-                  <span class="bar">
-                    {t('mail.new')}
-                    <span class="controls">– ⤢ ✕</span>
-                  </span>
-                  <span class="field">
-                    <span class="key">{t('mail.to')}</span>
-                    {profile.email}
-                  </span>
-                  <span class="field">
-                    <span class="key">{t('mail.subject')}</span>
-                    {t('contact.lead')}
-                  </span>
-                  <span class="send">{t('mail.send')}</span>
-                </>
-              )}
-              {kind === 'linkedin' && (
-                <>
-                  <img class="banner" src={banner.src} alt="" loading="lazy" decoding="async" />
-                  <span class="body">
-                    <img class="face" src={photo.src} alt="" loading="lazy" decoding="async" />
-                    <span class="name">{profiles.linkedin.name}</span>
-                    <span class="headline">{profiles.linkedin.headline}</span>
-                    <span class="place">{profiles.linkedin.place[lang]}</span>
-                    <span class="at">{profiles.linkedin.at.join(' · ')}</span>
-                  </span>
-                </>
-              )}
-              {kind === 'github' && (
-                <>
-                  <span class="who">
-                    <img class="face" src={avatar.src} alt="" loading="lazy" decoding="async" />
-                    <span>
-                      <span class="name">{profiles.github.name}</span>
-                      <span class="login">
-                        {path(profile.github)} · {profiles.github.pronouns}
-                      </span>
-                    </span>
-                  </span>
-                  <span class="bio">{profiles.github.bio}</span>
-                  <span class="readme">
-                    <span class="file">{path(profile.github).toLowerCase()} / README.md</span>
-                    <img class="banner" src={banner.src} alt="" loading="lazy" decoding="async" />
-                  </span>
-                </>
-              )}
-              {kind === 'x' && (
-                <>
-                  <img class="banner" src={banner.src} alt="" loading="lazy" decoding="async" />
-                  <span class="body">
-                    <img class="face" src={avatar.src} alt="" loading="lazy" decoding="async" />
-                    <span class="name">{profiles.x.name}</span>
-                    <span class="handle">@{path(profile.x)}</span>
-                    <span class="meta">
-                      <span class="link">{site}</span>
-                      <span>{profiles.x.joined[lang]}</span>
-                    </span>
-                  </span>
-                </>
-              )}
-            </span>
-          </li>
-        );
-      })
-    }
-  </ul>
-</section>
+<p class="lead">{t('contact.lead')}</p>
+
+<ul class="links">
+  <li class="channel">
+    <a href={`mailto:${profile.email}`} data-magnetic>
+      Email
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d={arrow}></path></svg>
+    </a>
+    <span class="card mail" aria-hidden="true">
+      <span class="bar">
+        {t('mail.new')}
+        <span class="controls">– ⤢ ✕</span>
+      </span>
+      <span class="field"><span class="key">{t('mail.to')}</span>{profile.email}</span>
+      <span class="field"><span class="key">{t('mail.subject')}</span>{t('contact.lead')}</span>
+      <span class="send">{t('mail.send')}</span>
+    </span>
+  </li>
+  <li class="channel">
+    <a href={profile.linkedin} target="_blank" rel="noopener noreferrer" data-magnetic>
+      LinkedIn
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d={arrow}></path></svg>
+    </a>
+    <span class="card linkedin" aria-hidden="true">
+      <img class="banner" src={banner.src} alt="" loading="lazy" decoding="async" />
+      <span class="body">
+        <img class="face" src={photo.src} alt="" loading="lazy" decoding="async" />
+        <span class="name">{profiles.linkedin.name}</span>
+        <span class="headline">{profiles.linkedin.headline}</span>
+        <span class="place">{profiles.linkedin.place[lang]}</span>
+        <span class="at">{profiles.linkedin.at.join(' · ')}</span>
+      </span>
+    </span>
+  </li>
+  <li class="channel">
+    <a href={profile.github} target="_blank" rel="noopener noreferrer" data-magnetic>
+      GitHub
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d={arrow}></path></svg>
+    </a>
+    <span class="card github" aria-hidden="true">
+      <span class="who">
+        <img class="face" src={avatar.src} alt="" loading="lazy" decoding="async" />
+        <span>
+          <span class="name">{profiles.github.name}</span>
+          <span class="login">{path(profile.github)} · {profiles.github.pronouns}</span>
+        </span>
+      </span>
+      <span class="bio">{profiles.github.bio}</span>
+      <span class="readme">
+        <span class="file">{path(profile.github).toLowerCase()} / README.md</span>
+        <img class="banner" src={readme.src} alt="" loading="lazy" decoding="async" />
+      </span>
+    </span>
+  </li>
+  <li class="channel">
+    <a href={profile.x} target="_blank" rel="noopener noreferrer" data-magnetic>
+      X
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d={arrow}></path></svg>
+    </a>
+    <span class="card x" aria-hidden="true">
+      <img class="banner" src={banner.src} alt="" loading="lazy" decoding="async" />
+      <span class="body">
+        <img class="face" src={avatar.src} alt="" loading="lazy" decoding="async" />
+        <span class="name">{profiles.x.name}</span>
+        <span class="handle">@{path(profile.x)}</span>
+        <span class="meta">
+          <span class="link">{site}</span>
+          <span>{profiles.x.joined[lang]}</span>
+        </span>
+      </span>
+    </span>
+  </li>
+</ul>
+
+<button type="button" class="copy" data-copy={profile.email} aria-label={`${t('contact.copy')}: ${profile.email}`}>
+  <span>{profile.email}</span>
+  <svg class="i-copy" viewBox="0 0 24 24" aria-hidden="true"
+    ><rect x="9" y="9" width="11" height="11" rx="1.5"></rect><path d="M5 15V5a1 1 0 0 1 1-1h10"></path></svg
+  >
+  <svg class="i-check" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
+</button>
+
+<p class="legal"><a href={pages.legal[lang]}>{t('legal.link')}</a></p>
 
 <style>
   .lead {
-    margin-bottom: 1.25rem;
-    font-size: clamp(1.5rem, 4cqw, 2rem);
-    font-weight: 600;
-    line-height: 1.2;
+    margin: 0 0 2rem;
+    max-width: 30ch;
+    font-size: clamp(1.3rem, 2.2vw, 1.9rem);
+    line-height: 1.15;
+    letter-spacing: -0.04em;
+    font-weight: 500;
   }
 
-  /* Zed's icon buttons, the first one's icon in line with the text above */
-  .channels {
+  .links {
+    list-style: none;
+    margin: 0 0 2rem;
+    padding: 0;
     display: flex;
-    gap: 0.25rem;
-    margin-left: -10px;
+    flex-wrap: wrap;
+    gap: 0.6rem 1.75rem;
   }
 
-  li {
+  .channel {
     position: relative;
   }
 
-  /* 44px to aim at, around a 24px icon */
-  a {
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    border-radius: 6px;
-    color: var(--muted);
+  .links a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 1.05rem;
+    font-weight: 500;
     transition:
-      color 0.15s ease-out,
-      background-color 0.15s ease-out;
+      color 0.25s,
+      transform 0.35s cubic-bezier(0.3, 0.7, 0.3, 1);
   }
 
-  a:hover,
-  a:focus-visible {
-    background: var(--hover);
-    color: var(--fg);
+  .links a:hover {
+    color: var(--accent);
   }
 
-  /* 24px is the icons' own grid: one screen pixel to each of theirs */
-  a svg {
-    display: block;
-    width: 24px;
-    height: 24px;
+  .links a svg {
+    width: 0.9rem;
+    height: 0.9rem;
   }
 
-  /* ------------------------------------------------ the previews, above the links */
+  /* ------------------------------------------------ the cards, under the links */
 
   /*
-   * In the sites' own type and colours rather than the editor's: they're pictures of those sites.
-   * Shown only where there's a pointer to hover with, and a moment after it arrives, as previews are
+   * In the sites' own type and colours rather than the page's: they're pictures of those sites. Under
+   * the link (below there's always room; above, the top of the screen can cut them), shown only where
+   * there's a pointer to hover with, and a moment after it arrives, as previews are
    */
   .card {
     position: absolute;
-    z-index: 2;
-    bottom: calc(100% + 10px);
-    left: 0;
+    z-index: 20;
+    top: calc(100% + 12px);
+    left: -0.5rem;
     display: grid;
     width: 300px;
     overflow: hidden;
@@ -180,11 +175,13 @@ const channels = [
       0 18px 40px -14px rgb(0 0 0 / 0.55);
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
     font-size: 13px;
+    font-weight: 400;
     line-height: 1.35;
+    letter-spacing: 0;
     text-align: left;
     opacity: 0;
     visibility: hidden;
-    translate: 0 6px;
+    translate: 0 -6px;
     pointer-events: none;
     transition:
       opacity 0.15s ease-out,
@@ -193,8 +190,8 @@ const channels = [
   }
 
   @media (hover: hover) {
-    li:hover .card,
-    a:focus-visible + .card {
+    .channel:hover .card,
+    .channel a:focus-visible + .card {
       opacity: 1;
       visibility: visible;
       translate: 0 0;
@@ -381,5 +378,52 @@ const channels = [
 
   .x .link {
     color: #1d9bf0;
+  }
+
+  /* ------------------------------------------------ the address to copy, and the privacy notice */
+
+  .copy {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.55rem 0.8rem;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    color: var(--muted);
+    font-size: 0.85rem;
+    transition: color 0.2s;
+  }
+
+  .copy:hover {
+    color: var(--ink);
+  }
+
+  .copy svg {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  .copy .i-check,
+  .copy[data-copied] .i-copy {
+    display: none;
+  }
+
+  .copy[data-copied] .i-check {
+    display: block;
+    color: var(--accent);
+  }
+
+  .legal {
+    margin: 4rem 0 0;
+    font-size: 0.78rem;
+  }
+
+  .legal a {
+    color: var(--muted);
+    transition: color 0.2s;
+  }
+
+  .legal a:hover {
+    color: var(--ink);
   }
 </style>

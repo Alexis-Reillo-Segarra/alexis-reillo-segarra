@@ -1,17 +1,22 @@
 ---
+/*
+ * Every page: what search engines and link previews read, the font, and the frame of the page, the column
+ * that stays put beside what scrolls, with the command menu over it.
+ */
 import '@fontsource-variable/fira-code';
 // The latin subset, which every page needs at once: asked for up front, the text doesn't reflow under it
 import fira from '@fontsource-variable/fira-code/files/fira-code-latin-wght-normal.woff2?url';
 import '../styles/global.css';
 import Analytics from '@vercel/analytics/astro';
-import { ClientRouter } from 'astro:transitions';
 // Imported rather than left in public/, so each is served under a hash of its contents: browsers and link
 // previews keep icons by address, and only a new address makes them fetch a new picture
 import favicon from '../assets/favicon.png';
 import touchIcon from '../assets/apple-touch-icon.png';
 import preview from '../assets/og.png';
-import { pages, useTranslations, type Lang, type Page } from '../i18n/ui';
+import Aside from '../components/Aside.astro';
+import Palette from '../components/Palette.astro';
 import { profile } from '../data/content';
+import { languages, pages, useTranslations, type Lang, type Page } from '../i18n/ui';
 
 interface Props {
   lang: Lang;
@@ -20,12 +25,13 @@ interface Props {
 
 const { lang, page } = Astro.props;
 const t = useTranslations(lang);
-const paths = pages[page];
 const title = page === 'home' ? `${profile.name} — ${profile.role}` : `${t('legal.title')} — ${profile.name}`;
 const description = page === 'home' ? t('meta.description') : t('legal.description');
-// Link previews only take absolute addresses
-const url = new URL(paths[lang], Astro.site);
-const image = new URL(preview.src, Astro.site);
+// Link previews and search engines only take absolute addresses
+const absolute = (path: string) => new URL(path, Astro.site).href;
+const url = absolute(pages[page][lang]);
+const image = absolute(preview.src);
+const langs = Object.keys(languages).filter((other): other is Lang => Object.hasOwn(languages, other));
 ---
 
 <!doctype html>
@@ -33,23 +39,18 @@ const image = new URL(preview.src, Astro.site);
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <script is:inline>
-      // A page already dropped this visit stays on the meadow, decided before the first paint
-      try {
-        if (sessionStorage.getItem('meadow')) document.documentElement.classList.add('meadow', 'meadow-ready');
-      } catch {}
-    </script>
     <link rel="preload" href={fira} as="font" type="font/woff2" crossorigin />
     <title>{title}</title>
     <meta name="description" content={description} />
     <meta name="color-scheme" content="dark light" />
-    <meta name="theme-color" content="#3b414d" />
+    <meta name="theme-color" content="#050505" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f3f2ee" media="(prefers-color-scheme: light)" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
     <meta property="og:url" content={url} />
     <meta property="og:site_name" content={profile.name} />
-    <meta property="og:locale" content={lang === 'es' ? 'es_ES' : 'en_GB'} />
+    <meta property="og:locale" content={lang === 'es' ? 'es_ES' : 'en_US'} />
     <meta property="og:image" content={image} />
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content={String(preview.width)} />
@@ -64,14 +65,44 @@ const image = new URL(preview.src, Astro.site);
     <link rel="canonical" href={url} />
     <link rel="icon" type="image/png" href={favicon.src} />
     <link rel="apple-touch-icon" href={touchIcon.src} />
-    <link rel="alternate" hreflang="es" href={paths.es} />
-    <link rel="alternate" hreflang="en" href={paths.en} />
+    {langs.map((other) => <link rel="alternate" hreflang={other} href={absolute(pages[page][other])} />)}
+    <link rel="alternate" hreflang="x-default" href={absolute(pages[page].en)} />
     <Analytics />
-    <!-- Pages change in place, so the meadow and its sound carry on through a change of language -->
-    <ClientRouter />
   </head>
   <body>
     <a class="skip-link" href="#main">{t('nav.skip')}</a>
-    <slot />
+    <div class="page">
+      <Aside lang={lang} page={page} />
+      <main id="main" class="main">
+        <slot />
+      </main>
+    </div>
+    <Palette lang={lang} page={page} />
+    <script>
+      import '../scripts/site';
+    </script>
   </body>
 </html>
+
+<style>
+  .page {
+    display: grid;
+    grid-template-columns: minmax(320px, 36%) 1fr;
+  }
+
+  .main {
+    padding: 1.75rem clamp(1.5rem, 5vw, 5rem) 0;
+    min-width: 0;
+  }
+
+  /* A narrow screen: one column, the name and what's beside it first */
+  @media (max-width: 64rem) {
+    .page {
+      grid-template-columns: 1fr;
+    }
+
+    .main {
+      padding: 2.5rem 1.25rem 0;
+    }
+  }
+</style>

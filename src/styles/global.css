@@ -1,93 +1,84 @@
 /*
- * One typeface and Zed's own colours: a One Dark window on a dark desk to begin with, and a One Light
- * one floating over the meadow once the page has fallen (Rope.astro).
+ * What every page shares: its colours, deep black or light, and a fine grain over them; one monospaced
+ * family for everything; the way things come in as a page loads; the cursor; and the wave one theme
+ * crosses the page in to replace the other. Each part of a page keeps its own look in its component.
  */
+
 :root {
-  --desk: #1e2127;
-  --ink: #dce0e5; /* the words on the desk */
-  --bg: #282c33;
-  --chrome: #3b414d;
-  --fg: #dce0e5;
-  --muted: #a9afbc;
-  --faint: #9094a3; /* Zed's #878a98, lifted to 4.5:1 on the editor */
-  --line: #363c46;
-  --border: #464b57;
-  --accent: #74ade8;
-  --hover: #363c46;
-  --selection: rgb(116 173 232 / 0.28);
-  --mono: 'Fira Code Variable', ui-monospace, Menlo, monospace;
-  /* Read inside the window, which is the container */
-  --gutter: clamp(1.25rem, 5cqw, 3.5rem);
-  --measure: 64ch;
-  --bar: 2.5rem; /* title bar */
-  --status: 1.75rem; /* status bar */
+  --bg: #050505;
+  --ink: #edece8;
+  --muted: #85847f;
+  --line: rgb(255 255 255 / 0.1);
+  --hover: rgb(255 255 255 / 0.04);
+  --accent: #ff5b2e;
+  --grain: 0.07;
+  /* Fira Code, self-hosted (layouts/Base.astro): no visitor's address goes to a font service */
+  --font: 'Fira Code Variable', ui-monospace, monospace;
+  --sans: var(--font);
+  --mono: var(--font);
   color-scheme: dark;
 }
 
-:root.meadow {
-  --desk: transparent;
-  --ink: #121314;
-  --bg: #fafafa;
-  --chrome: #dcdcdd;
-  --fg: #242529;
-  --muted: #58585a;
-  --faint: #707277; /* Zed's #7e8086, deepened to 4.5:1 on the editor */
-  --line: #dfdfe0;
-  --border: #c9c9ca;
-  --accent: #5c78e2;
-  --hover: #dfdfe0;
-  --selection: rgb(92 120 226 / 0.24);
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='dark']) {
+    --bg: #f3f2ee;
+    --ink: #121211;
+    --muted: #6d6c67;
+    --line: rgb(0 0 0 / 0.12);
+    --hover: rgb(0 0 0 / 0.035);
+    --accent: #c4381a;
+    --grain: 0.05;
+    color-scheme: light;
+  }
+}
+
+:root[data-theme='light'] {
+  --bg: #f3f2ee;
+  --ink: #121211;
+  --muted: #6d6c67;
+  --line: rgb(0 0 0 / 0.12);
+  --hover: rgb(0 0 0 / 0.035);
+  --accent: #c4381a;
+  --grain: 0.05;
   color-scheme: light;
 }
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
-
-/*
- * The page itself never scrolls, only the window does: so it can't be dragged past its ends to show what
- * lies behind it. The desk's colour is what any edge would show anyway.
- */
+/* The page's own colour past its edges too, as far as it scrolls */
 html {
-  height: 100%;
-  overflow: hidden;
-  overscroll-behavior: none;
-  background: #1e2127;
-  color: var(--fg);
-  font-family: var(--mono);
-  -webkit-text-size-adjust: 100%;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  -webkit-font-smoothing: antialiased;
+  scroll-behavior: smooth;
+  transition:
+    background-color 0.3s,
+    color 0.3s;
 }
 
 body {
-  height: 100%;
   margin: 0;
-  overflow: hidden;
-  font-size: 1rem;
-  line-height: 1.7;
-  font-variant-ligatures: contextual;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  background: var(--bg);
 }
 
-h1,
-h2,
-h3,
-p,
-ol,
-ul,
-dl,
-dd,
-figure,
-blockquote {
-  margin: 0;
+/* A fine grain over everything, so the black isn't flat */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+  opacity: var(--grain);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
-ol,
-ul {
-  padding: 0;
-  list-style: none;
+::selection {
+  background: var(--accent);
+  color: #fff;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
 }
 
 button {
@@ -99,36 +90,27 @@ button {
   cursor: pointer;
 }
 
-a {
-  color: inherit;
-  text-decoration: underline 1px var(--faint);
-  text-underline-offset: 0.25em;
-  transition: text-decoration-color 0.15s ease-out, color 0.15s ease-out;
-}
-
-a:hover {
-  color: var(--accent);
-  text-decoration-color: currentColor;
+svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 :focus-visible {
-  outline: 1px solid var(--accent);
+  outline: 2px solid var(--accent);
   outline-offset: 3px;
-}
-
-::selection {
-  background: var(--selection);
 }
 
 .skip-link {
   position: absolute;
-  z-index: 40;
+  z-index: 70;
   top: 0.5rem;
   left: 0.5rem;
   padding: 0.5rem 0.75rem;
   background: var(--accent);
-  color: var(--bg);
-  text-decoration: none;
+  color: #fff;
   transform: translateY(-200%);
 }
 
@@ -145,78 +127,195 @@ a:hover {
   white-space: nowrap;
 }
 
-/* ---------------------------------------------------------------- the editor */
+/* ------------------------------------------------ coming together as the page loads */
 
-/* Between the title bar and the status bar, the page scrolls */
-.sheet {
-  position: relative;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  container-type: size;
-  scroll-padding-top: 1.5rem;
+/* Typed in, a character at a time (utils/motion.ts sets how many, and when) */
+[data-type] {
+  animation: type calc(var(--n) * 26ms + 120ms) steps(var(--n), end) var(--d) both;
 }
 
-.sheet:focus {
-  outline: none;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .sheet {
-    scroll-behavior: smooth;
+@keyframes type {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
   }
 }
 
-/* ---------------------------------------------------------------- shared by the sections */
-
-/* Spaced with margin, so a jump to a section lands its title just under the title bar */
-.section {
-  max-width: calc(var(--measure) + 2 * var(--gutter));
-  margin-top: clamp(4.5rem, 14cqh, 8rem);
-  padding: 0 var(--gutter);
+/* Uncovered from the left, a block at a time */
+@keyframes sweep {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
 }
 
-/*
- * A file tab: the section's file name, then the tab bar's rule out to the right. The rule is an element
- * rather than a pseudo-element, so the falling page (blanket.ts) can paint it.
- */
-.section__title {
+/* Uncovered from the top */
+@keyframes frame {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+/* Lines drawn across, or down */
+@keyframes draw-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes draw-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+  }
+}
+
+/* With less motion asked for, it's all there at once */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  [data-type] {
+    animation: none;
+  }
+}
+
+/* ------------------------------------------------ the cursor: a dot, and nothing else (scripts/site.ts) */
+
+.has-dot,
+.has-dot * {
+  cursor: none !important;
+}
+
+.cursor {
+  position: fixed;
+  top: -5px;
+  left: -5px;
+  z-index: 60;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #fff;
+  mix-blend-mode: difference;
+  pointer-events: none;
+  transition:
+    width 0.25s,
+    height 0.25s,
+    top 0.25s,
+    left 0.25s;
+}
+
+.cursor.is-big {
+  top: -18px;
+  left: -18px;
+  width: 36px;
+  height: 36px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cursor {
+    transition: none;
+  }
+}
+
+/* ------------------------------------------------ the other theme, as a wave from its button */
+
+/* The page as it's going to be, drawn over the page as it was and uncovered through a soft-edged circle
+   that widens out from the button (scripts/site.ts sets it going, and only where it can move): a gradient
+   from one theme to the other, crossing the page. Nothing else fades meanwhile, so the wave is all there
+   is to see */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-new(root) {
+  mask-image: radial-gradient(
+    closest-side,
+    #000 60%,
+    rgb(0 0 0 / 0.82) 70%,
+    rgb(0 0 0 / 0.5) 80%,
+    rgb(0 0 0 / 0.18) 90%,
+    transparent
+  );
+  mask-repeat: no-repeat;
+  mask-size: 0 0;
+}
+
+:root[data-switching],
+:root[data-switching] *,
+:root[data-switching] *::before,
+:root[data-switching] *::after {
+  transition: none !important;
+}
+
+/* ------------------------------------------------ your age, on your birthday (scripts/site.ts) */
+
+/* Each figure that changes, in a window a line high over a reel with the new figure above the old: the
+   reel drops a line, a touch past and back, so the new one pushes the old one out below. The new one
+   comes in in the accent colour and settles into the ink */
+.turn {
+  display: inline-block;
+  height: 1lh;
+  overflow: hidden;
+  vertical-align: top;
+}
+
+.turn-reel {
   display: flex;
-  align-items: center;
-  gap: 1ch;
-  margin-bottom: 2.25rem;
-  color: var(--fg);
-  font-size: 0.875rem;
-  font-weight: 500;
+  flex-direction: column;
+  translate: 0 -50%;
 }
 
-.section__rule {
-  flex: 1;
-  border-top: 1px solid var(--line);
+.is-turning .turn-reel {
+  animation: turn 0.8s cubic-bezier(0.3, 0.7, 0.4, 1) forwards;
 }
 
-/* Zed's outline icons (`zed` in icons.ts) */
-.icon {
-  flex: none;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+.is-turning .turn-reel > :first-child {
+  animation: turn-ink 1.4s ease-out forwards;
 }
 
-.file-icon {
-  width: 1rem;
-  height: 1rem;
-  color: var(--accent);
+@keyframes turn {
+  0% {
+    translate: 0 -50%;
+  }
+  70% {
+    translate: 0 4%;
+  }
+  100% {
+    translate: 0 0;
+  }
 }
 
-.n {
-  color: var(--faint);
-  font-variant-numeric: tabular-nums;
+@keyframes turn-ink {
+  from {
+    color: var(--accent);
+  }
+  to {
+    color: var(--ink);
+  }
 }
 
-/* Room after the last section, so it can be scrolled up off the status bar */
-main {
-  padding-bottom: clamp(4rem, 14cqh, 7rem);
+/* The confetti and the balloons, over everything but the cursor, taking no clicks (scripts/party.ts) */
+.party {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }

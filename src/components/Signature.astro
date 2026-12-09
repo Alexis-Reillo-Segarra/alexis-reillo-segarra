@@ -1,0 +1,122 @@
+---
+/*
+ * The name, written by pen as the page loads: the letters' ink shows wherever the pen has been, through a
+ * mask drawn along its way at its pace (scripts/signature.ts works the way out: npm run signature).
+ */
+import { profile } from '../data/content';
+import { signature } from '../data/signature';
+
+interface Props {
+  /** The page's heading, or only the name at the top of it */
+  heading: boolean;
+}
+
+const { heading } = Astro.props;
+const Tag = heading ? 'h1' : 'p';
+
+if (signature.text !== profile.name) {
+  throw new Error(`The handwritten name is "${signature.text}", the name "${profile.name}": run npm run signature`);
+}
+
+const [x = 0, y = 0, width = 0, height = 0] = signature.viewBox.split(' ').map(Number);
+---
+
+<Tag class="name">
+  <span class="sr-only">{profile.name}</span>
+  <svg class="hand" viewBox={signature.viewBox} aria-hidden="true">
+    <defs>
+      <mask id="pen" maskUnits="userSpaceOnUse" x={x} y={y} width={width} height={height}>
+        {
+          signature.traces.map((trace) => (
+            <path
+              d={trace.d}
+              pathLength="1"
+              style={`--w:${String(trace.width)};--at:${String(trace.at)}s;--t:${String(trace.duration)}s`}
+            />
+          ))
+        }
+        <rect class="done" x={x} y={y} width={width} height={height} style={`--at:${String(signature.end)}s`} />
+      </mask>
+    </defs>
+    <g class="ink" mask="url(#pen)">
+      {signature.ink.map((d) => <path d={d} />)}
+    </g>
+  </svg>
+</Tag>
+
+<style>
+  .name {
+    margin: 0;
+    width: min(100%, 26rem);
+  }
+
+  .hand {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    color: var(--ink);
+  }
+
+  .ink path {
+    fill: currentColor;
+    stroke: none;
+  }
+
+  /* The pen: each stretch of its way drawn out in turn, at its pace, as wide as the letter is there; what
+     it has drawn is where the ink shows. Once it's done, the rest of the ink, should it have missed a hair.
+     Its dash is the whole path, and the gap after it twice that: until the pen gets there, the dash sits a
+     hair before the path's start and the next one far past its end. Touching either end, a dash of no
+     length would still get its round cap in Firefox (and Zen), a dot of ink as wide as the pen */
+  mask path {
+    fill: none;
+    stroke: #fff;
+    stroke-width: var(--w);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 1 2;
+    stroke-dashoffset: 1.01;
+    animation: write var(--t) linear var(--at) forwards;
+  }
+
+  mask .done {
+    fill: #fff;
+    stroke: none;
+    opacity: 0;
+    animation: settle 0.3s ease-out var(--at) forwards;
+  }
+
+  @keyframes write {
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  @keyframes settle {
+    to {
+      opacity: 1;
+    }
+  }
+
+  @media (max-width: 64rem) {
+    .name {
+      width: min(100%, 22rem);
+    }
+  }
+
+  /* With less motion asked for, it's written already */
+  @media (prefers-reduced-motion: reduce) {
+    mask path,
+    mask .done {
+      animation: none;
+    }
+
+    mask path {
+      stroke-dashoffset: 0;
+    }
+
+    mask .done {
+      opacity: 1;
+    }
+  }
+</style>

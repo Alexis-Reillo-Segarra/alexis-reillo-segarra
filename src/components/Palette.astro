@@ -1,0 +1,126 @@
+---
+/*
+ * The command menu, Ctrl K (⌘K on a Mac): go to a section, copy the email, open a profile, switch the
+ * theme or the language; typing narrows it down (scripts/site.ts).
+ */
+import { profile } from '../data/content';
+import { languages, otherLang, pages, sections, useTranslations, type Lang, type Page } from '../i18n/ui';
+import { numbered } from '../utils/motion';
+
+interface Props {
+  lang: Lang;
+  page: Page;
+}
+
+const { lang, page } = Astro.props;
+const t = useTranslations(lang);
+const other = otherLang(lang);
+// From the privacy notice the sections are on the portfolio's page: going to one goes there
+const go = (id: string) => (page === 'home' ? `go|${id}` : `link|${pages.home[lang]}#${id}`);
+---
+
+<dialog class="palette" data-palette aria-label={t('palette.label')}>
+  <div class="search">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4.5 4.5"></path></svg>
+    <input type="text" aria-label={t('palette.search')} autocomplete="off" spellcheck="false" />
+  </div>
+  <ul>
+    {
+      sections.map((key, i) => {
+        const label = t(`section.${key}`);
+        return (
+          <li>
+            <button type="button" data-command={go(label)}>
+              <span class="num">{numbered(i)}</span> {label}
+            </button>
+          </li>
+        );
+      })
+    }
+    <li><button type="button" data-command={`copy|${profile.email}`}>Email</button></li>
+    <li><button type="button" data-command={`open|${profile.linkedin}`}>LinkedIn</button></li>
+    <li><button type="button" data-command={`open|${profile.github}`}>GitHub</button></li>
+    <li><button type="button" data-command={`open|${profile.x}`}>X</button></li>
+    <li><button type="button" data-command="theme|">{t('palette.theme')}</button></li>
+    <li>
+      <button type="button" data-command={`link|${pages[page][other]}`} lang={other}>{languages[other]}</button>
+    </li>
+  </ul>
+</dialog>
+
+<style>
+  .palette {
+    width: min(32rem, calc(100vw - 2rem));
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--bg);
+    color: var(--ink);
+    box-shadow: 0 30px 80px rgb(0 0 0 / 0.5);
+  }
+
+  .palette::backdrop {
+    background: rgb(0 0 0 / 0.55);
+    backdrop-filter: blur(3px);
+  }
+
+  .search {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.9rem 1rem;
+    border-bottom: 1px solid var(--line);
+    color: var(--muted);
+  }
+
+  .search svg {
+    width: 1.1rem;
+    height: 1.1rem;
+  }
+
+  .search input {
+    flex: 1;
+    border: 0;
+    outline: 0;
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    font-size: 1rem;
+  }
+
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0.4rem;
+    max-height: 60vh;
+    overflow: auto;
+  }
+
+  button {
+    width: 100%;
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+    padding: 0.6rem 0.75rem;
+    border-radius: 8px;
+    text-align: left;
+  }
+
+  button[hidden] {
+    display: none;
+  }
+
+  button:hover,
+  button.is-active {
+    background: var(--hover);
+  }
+
+  button.is-active {
+    color: var(--accent);
+  }
+
+  .num {
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+</style>
