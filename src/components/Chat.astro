@@ -1,0 +1,453 @@
+---
+/*
+ * The chat: a window in the middle of the page that grows out of the bot when it's clicked, and goes back
+ * into it (scripts/chat.ts). Nothing but the conversation: before it starts, the bot's face, a line from
+ * it and where to write, all in the middle; once it has, the face goes up beside the title and the box to
+ * write in down to the foot. Answers come in as they're written, with the parts of the page they came
+ * from under them.
+ */
+import BotFace from './BotFace.astro';
+import { pages, useTranslations, type Lang } from '../i18n/ui';
+import { limits, sources } from '../utils/chat';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = useTranslations(lang);
+---
+
+<dialog
+  class="chat"
+  data-chat
+  data-empty
+  aria-labelledby="chat-title"
+  data-error={t('chat.error')}
+  data-limit={t('chat.limit')}
+  data-you={t('chat.you')}
+  data-assistant={t('chat.assistant')}
+  data-sources={t('chat.sources')}
+  data-send={t('chat.send')}
+  data-stop={t('chat.stop')}
+>
+  <div class="window" data-chat-window>
+    <header class="bar">
+      <span class="slot small" data-chat-slot="bar"></span>
+      <h2 id="chat-title" class="title">{t('chat.title')}</h2>
+      <button type="button" class="esc" data-chat-close aria-label={`${t('chat.close')} (esc)`}>esc</button>
+    </header>
+    <div class="stage">
+      <div class="hello">
+        <span class="slot big" data-chat-slot="hello"></span>
+        <p>{t('chat.hello')}</p>
+      </div>
+      <ol class="log" data-chat-log></ol>
+      <form class="composer" data-chat-form>
+        <textarea
+          rows="1"
+          maxlength={limits.question}
+          placeholder={t('chat.placeholder')}
+          aria-label={t('chat.placeholder')}
+          autofocus
+          data-chat-input></textarea>
+        <button type="submit" class="send" aria-label={t('chat.send')} disabled data-chat-send>
+          <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"></path></svg>
+          <svg class="stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"></rect></svg>
+        </button>
+      </form>
+      <p class="note">{t('chat.note')} <a href={pages.legal[lang]}>{t('legal.link')}</a></p>
+    </div>
+    <div class="avatar" data-chat-face><BotFace /></div>
+  </div>
+  <p class="sr-only" role="status" data-chat-status></p>
+  <template data-chat-sources>
+    {
+      sources.map((source) => {
+        const name = t(`section.${source}`);
+        return (
+          <a data-source={source} href={`${pages.home[lang]}#${name}`}>
+            {name}
+          </a>
+        );
+      })
+    }
+  </template>
+</dialog>
+
+<style>
+  .chat {
+    width: min(40rem, calc(100vw - 2rem));
+    height: min(38rem, calc(100dvh - 4rem));
+    max-width: none;
+    max-height: none;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--bg);
+    color: var(--ink);
+    box-shadow: 0 30px 80px rgb(0 0 0 / 0.5);
+    overflow: hidden;
+  }
+
+  .chat::backdrop {
+    background: rgb(0 0 0 / 0.55);
+    backdrop-filter: blur(3px);
+    opacity: 1;
+    transition: opacity 0.3s;
+  }
+
+  @starting-style {
+    .chat[open]::backdrop {
+      opacity: 0;
+    }
+  }
+
+  .chat.is-closing::backdrop {
+    opacity: 0;
+  }
+
+  /* The window paints its own background, so its face has something to be screened onto even while the
+     window fades in, and keeps what's in it to itself */
+  .window {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    background: var(--bg);
+  }
+
+  /* ---------------------------------------------------------------- the title, and away */
+
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.8rem 0.9rem 0.8rem 1rem;
+    border-bottom: 1px solid var(--line);
+    transition: border-color 0.3s;
+  }
+
+  .chat[data-empty] .bar {
+    border-bottom-color: transparent;
+  }
+
+  .slot {
+    display: block;
+    flex: none;
+  }
+
+  .slot.small {
+    width: 1.4rem;
+    height: 1.4rem;
+  }
+
+  .slot.big {
+    width: 4.5rem;
+    height: 4.5rem;
+  }
+
+  /* As the sections' names are */
+  .title {
+    flex: 1;
+    margin: 0;
+    font-size: 0.78rem;
+    font-weight: 400;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  /* As the ⌘K key is */
+  .esc {
+    padding: 0.25rem 0.5rem;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    font-size: 0.75rem;
+    color: var(--muted);
+    transition: color 0.2s;
+  }
+
+  .esc:hover {
+    color: var(--ink);
+  }
+
+  /* ---------------------------------------------------------------- the conversation */
+
+  .stage {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Before it starts, all of it in the middle */
+  .chat[data-empty] .stage {
+    justify-content: center;
+    padding-bottom: 2.5rem;
+  }
+
+  .hello {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.25rem;
+    padding: 0 2rem 1.75rem;
+    text-align: center;
+  }
+
+  .hello p {
+    max-width: 26rem;
+    margin: 0;
+    font-size: 0.92rem;
+    line-height: 1.65;
+    color: var(--muted);
+  }
+
+  .chat:not([data-empty]) .hello {
+    display: none;
+  }
+
+  .log {
+    display: none;
+    flex: 1;
+    flex-direction: column;
+    gap: 1.25rem;
+    margin: 0;
+    padding: 1.5rem 1.25rem 1rem;
+    list-style: none;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--line) transparent;
+  }
+
+  .chat:not([data-empty]) .log {
+    display: flex;
+  }
+
+  /* The messages are made as they come (scripts/chat.ts) */
+  .log :global(.msg) {
+    margin: 0;
+    font-size: 0.92rem;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    animation: said 0.25s ease-out;
+  }
+
+  @keyframes said {
+    from {
+      opacity: 0;
+      translate: 0 0.4rem;
+    }
+  }
+
+  .log :global(.msg.user) {
+    align-self: flex-end;
+    max-width: 85%;
+    padding: 0.45rem 0.95rem;
+    border: 1px solid var(--line);
+    border-radius: 1.1rem;
+    background: var(--hover);
+  }
+
+  .log :global(.msg.bot) {
+    align-self: stretch;
+  }
+
+  /* While it writes, a caret in the accent at the end of what's there, as a terminal's */
+  .log :global(.msg.is-writing .text::after) {
+    content: '';
+    display: inline-block;
+    width: 0.55em;
+    height: 1.15em;
+    margin-left: 0.15em;
+    vertical-align: -0.2em;
+    background: var(--accent);
+    animation: caret 1s steps(1) infinite;
+  }
+
+  @keyframes caret {
+    50% {
+      opacity: 0;
+    }
+  }
+
+  .log :global(.msg.error .text) {
+    color: var(--accent);
+  }
+
+  .log :global(.sources) {
+    margin: 0.5rem 0 0;
+    font-size: 0.72rem;
+    color: var(--muted);
+    white-space: normal;
+  }
+
+  .log :global(.sources a) {
+    color: var(--muted);
+    text-decoration: underline;
+    text-decoration-color: var(--line);
+    text-underline-offset: 3px;
+    transition: color 0.2s;
+  }
+
+  .log :global(.sources a:hover) {
+    color: var(--accent);
+  }
+
+  /* ---------------------------------------------------------------- where to write */
+
+  .composer {
+    display: flex;
+    align-items: flex-end;
+    min-height: 0;
+    gap: 0.5rem;
+    margin: 0 1rem;
+    padding: 0.3rem 0.3rem 0.3rem 1.1rem;
+    border: 1px solid var(--line);
+    border-radius: 1.5rem;
+    background: var(--bg);
+    transition: border-color 0.2s;
+  }
+
+  .chat[data-empty] .composer {
+    align-self: center;
+    width: min(100% - 2rem, 32rem);
+    margin: 0;
+  }
+
+  .composer:focus-within {
+    border-color: color-mix(in srgb, var(--ink) 35%, transparent);
+  }
+
+  /* One line to begin with, padding and all, as tall as the button beside it; growing with what's written
+     (scripts/chat.ts) */
+  textarea {
+    flex: 1;
+    box-sizing: border-box;
+    height: calc(1.5em + 0.8rem);
+    max-height: 8rem;
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: none;
+    padding: 0.4rem 0;
+    border: 0;
+    outline: 0;
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    font-size: 0.92rem;
+    line-height: 1.5;
+    resize: none;
+  }
+
+  textarea::placeholder {
+    color: var(--muted);
+  }
+
+  .send {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2.15rem;
+    height: 2.15rem;
+    border-radius: 50%;
+    background: var(--ink);
+    color: var(--bg);
+    transition:
+      opacity 0.2s,
+      transform 0.2s;
+  }
+
+  .send:not(:disabled):hover {
+    transform: scale(1.06);
+  }
+
+  .send:disabled {
+    opacity: 0.25;
+    cursor: default;
+  }
+
+  .send svg {
+    width: 1.05rem;
+    height: 1.05rem;
+    stroke-width: 2.2;
+  }
+
+  .send .stop {
+    display: none;
+    fill: currentColor;
+    stroke: none;
+  }
+
+  .chat[data-busy] .send .arrow {
+    display: none;
+  }
+
+  .chat[data-busy] .send .stop {
+    display: block;
+  }
+
+  .note {
+    margin: 0.6rem 1rem 0.85rem;
+    font-size: 0.68rem;
+    text-align: center;
+    color: var(--muted);
+  }
+
+  .note a {
+    text-decoration: underline;
+    text-decoration-color: var(--line);
+    text-underline-offset: 2px;
+  }
+
+  .note a:hover {
+    color: var(--ink);
+  }
+
+  /* ---------------------------------------------------------------- its face */
+
+  /* Over the slot it's in (the middle before the conversation, by the title in it), moved by scripts/chat.ts.
+     Its clips are on black, screened away (BotFace.astro): here, as it moves it keeps what's in it to
+     itself, so it's this that's screened, onto the window */
+  .avatar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 2;
+    width: 4.5rem;
+    transform-origin: 0 0;
+    pointer-events: none;
+    mix-blend-mode: screen;
+  }
+
+  @media (prefers-color-scheme: light) {
+    :global(:root:not([data-theme='dark'])) .avatar {
+      mix-blend-mode: multiply;
+    }
+  }
+
+  :global(:root[data-theme='light']) .avatar {
+    mix-blend-mode: multiply;
+  }
+
+  /* A narrow screen: still a window, not the whole screen */
+  @media (max-width: 40rem) {
+    .chat {
+      width: calc(100vw - 1.5rem);
+      height: min(36rem, calc(100dvh - 5rem));
+    }
+
+    .hello {
+      padding: 0 1.25rem 1.5rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .log :global(.msg) {
+      animation: none;
+    }
+  }
+</style>
