@@ -35,7 +35,11 @@ const t = useTranslations(lang);
     <header class="bar">
       <span class="slot small" data-chat-slot="bar"></span>
       <h2 id="chat-title" class="title">{t('chat.title')}</h2>
-      <button type="button" class="esc" data-chat-close aria-label={`${t('chat.close')} (esc)`}>esc</button>
+      <button type="button" class="esc" data-chat-close aria-label={`${t('chat.close')} (esc)`}
+        ><span class="key">esc</span><svg class="x" viewBox="0 0 24 24" aria-hidden="true"
+          ><path d="M6 6l12 12M18 6 6 18"></path></svg
+        ></button
+      >
     </header>
     <div class="stage">
       <div class="hello">
@@ -170,6 +174,32 @@ const t = useTranslations(lang);
 
   .esc:hover {
     color: var(--ink);
+  }
+
+  /* Without a keyboard in reach, a cross rather than the key's name */
+  .esc .x {
+    display: none;
+    width: 1rem;
+    height: 1rem;
+  }
+
+  @media (pointer: coarse) {
+    .esc {
+      display: grid;
+      place-items: center;
+      min-width: 2rem;
+      min-height: 2rem;
+      padding: 0;
+      border-radius: 50%;
+    }
+
+    .esc .key {
+      display: none;
+    }
+
+    .esc .x {
+      display: block;
+    }
   }
 
   /* ---------------------------------------------------------------- the conversation */
