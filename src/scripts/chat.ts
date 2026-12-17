@@ -75,8 +75,8 @@ const pause = (ms: number, signal: AbortSignal): Promise<void> =>
     );
   });
 
-/** Only in `npm run dev`, until the server is there: an answer to see the chat with, not a real one.
- * ?chat=error and ?chat=limit show how it fails; ?chat=live asks the server */
+/** Only in `npm run dev`, asked for: an answer to see the chat with, not a real one, and nothing spent.
+ * ?chat=rehearse answers; ?chat=error and ?chat=limit show how it fails */
 const rehearsal = {
   es: 'Esto es una respuesta de prueba: el chat todavía no está conectado a OpenAI. Cuando lo esté, aquí llegará la respuesta de verdad, palabra a palabra, con las partes de la web de las que sale debajo.',
   en: "This is a test answer: the chat isn't connected to OpenAI yet. Once it is, the real answer will come in here, word by word, with the parts of the site it came from underneath.",
@@ -97,8 +97,8 @@ const rehearse: Ask = async function* (_, signal) {
   yield { type: 'done' };
 };
 
-const ask: Ask =
-  import.meta.env.DEV && new URLSearchParams(location.search).get('chat') !== 'live' ? rehearse : live;
+const rehearsing = ['rehearse', 'error', 'limit'].includes(new URLSearchParams(location.search).get('chat') ?? '');
+const ask: Ask = import.meta.env.DEV && rehearsing ? rehearse : live;
 
 /* ---------------------------------------------------------------- the window */
 
