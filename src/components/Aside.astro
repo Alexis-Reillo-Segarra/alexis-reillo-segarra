@@ -56,7 +56,7 @@ const anchor = (id: string) => (page === 'home' ? `#${id}` : `${pages.home[lang]
             <li>
               <a href={anchor(label)} data-type style={typed(`${numbered(i)} ${label}`, 1 + i * 0.08)}>
                 <span class="num">{numbered(i)}</span>
-                <span class="label">{label}</span>
+                <span class="label"><span>{label}</span></span>
               </a>
             </li>
           );
@@ -226,8 +226,13 @@ const anchor = (id: string) => (page === 'home' ? `#${id}` : `${pages.home[lang]
     color: var(--ink);
   }
 
+  /* At least 24 px a side to tap (WCAG 2.2) */
   .lang {
-    padding: 0.25rem;
+    display: inline-grid;
+    place-items: center;
+    min-width: 24px;
+    min-height: 24px;
+    padding: 0.25rem 0.35rem;
     font-size: 0.75rem;
   }
 
@@ -276,6 +281,8 @@ const anchor = (id: string) => (page === 'home' ? `#${id}` : `${pages.home[lang]
 
     .nav {
       position: fixed;
+      /* As wide as what's in it: fixed from the middle, it would otherwise have only half the screen */
+      width: max-content;
       left: 50%;
       bottom: 1rem;
       z-index: 30;
@@ -294,23 +301,53 @@ const anchor = (id: string) => (page === 'home' ? `#${id}` : `${pages.home[lang]
 
     .nav a {
       padding: 0.35rem 0.6rem;
-      gap: 0.4rem;
+      gap: 0;
+      border-radius: 99px;
       font-size: 0.85rem;
+      transition:
+        color 0.25s,
+        background-color 0.35s;
     }
 
-    /* Only the current one's name shows; the rest keep theirs for screen readers, so no link is a bare
-       number to them */
-    .nav a:not([aria-current]) .label {
-      position: absolute;
-      width: 1px;
-      height: 1px;
+    .nav a[aria-current] {
+      background: color-mix(in srgb, var(--ink) 8%, transparent);
+    }
+
+    /* Only the current one's name shows, unfolding as it becomes the current one and folding away as it
+       stops being it, so the bar grows and shrinks rather than jumping. Folded, a name is still there for
+       screen readers, so no link is a bare number to them */
+    .nav .label {
+      flex-shrink: 0;
+      display: inline-grid;
+      grid-template-columns: 0fr;
+      opacity: 0;
+      transition:
+        grid-template-columns 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.3s;
+    }
+
+    .nav .label > span {
+      min-width: 0;
       overflow: hidden;
-      clip-path: inset(50%);
       white-space: nowrap;
+      padding-left: 0.4rem;
+    }
+
+    .nav a[aria-current] .label {
+      grid-template-columns: 1fr;
+      opacity: 1;
+      transition:
+        grid-template-columns 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.35s 0.1s;
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
+    .nav a,
+    .nav .label {
+      transition: none;
+    }
+
     .aside::after,
     .facts div::before,
     .facts div:last-child::after,

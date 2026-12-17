@@ -1,0 +1,107 @@
+---
+/*
+ * The bot's face, wherever it shows: its clips (rendered in Blender, src/data/bot.ts), played by
+ * scripts/bot.ts on two videos, one fading into the other when a clip cuts in mid-way.
+ *
+ * The clips are the dark theme's ink on black. Screened onto the page the black goes, and only the head
+ * stays, its eyes the page showing through; in the light theme they're turned over first (ink on white)
+ * and multiplied, which takes the white away instead. One set of clips, both themes. The box is the
+ * head; the video is bigger, room to hop and squash, and placed so the head sits in the box.
+ *
+ * Over them, its look sheet: a rendered frame for each way it can look, shown while the pointer is close,
+ * its picture fetched only once it's wanted (scripts/bot.ts). Four layers of it, the four frames nearest
+ * where it's looking, mixed by how near each is, so it glides between frames rather than stepping.
+ */
+import { frame, look } from '../data/bot';
+
+interface Props {
+  class?: string;
+}
+
+const { class: className } = Astro.props;
+const place = [
+  `--scale:${String(frame.scale)}`,
+  `--left:${String(frame.left)}`,
+  `--top:${String(frame.top)}`,
+  `--margin:${String(look.margin)}`,
+  `--cols:${String(look.cols)}`,
+  `--rows:${String(look.rows)}`,
+].join(';');
+---
+
+<span class:list={['face', className]} data-face aria-hidden="true" style={place}>
+  <video muted playsinline disablepictureinpicture disableRemotePlayback preload="none"></video>
+  <video muted playsinline disablepictureinpicture disableRemotePlayback preload="none"></video>
+  <span class="look" data-look data-sheet={look.sheet.src}>
+    <span></span><span></span><span></span><span></span>
+  </span>
+</span>
+
+<style>
+  .face {
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    mix-blend-mode: screen;
+  }
+
+  video {
+    position: absolute;
+    left: calc(var(--left) * 100%);
+    top: calc(var(--top) * 100%);
+    width: calc(var(--scale) * 100%);
+    aspect-ratio: 1;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  video.is-shown {
+    z-index: 1;
+    opacity: 1;
+  }
+
+  /* The head with a little room round it, in each frame of the sheet */
+  .look {
+    position: absolute;
+    left: calc(var(--margin) * -100%);
+    top: calc(var(--margin) * -100%);
+    width: calc((1 + 2 * var(--margin)) * 100%);
+    aspect-ratio: 1;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .look span {
+    position: absolute;
+    inset: 0;
+    background-repeat: no-repeat;
+    background-size: calc(var(--cols) * 100%) calc(var(--rows) * 100%);
+  }
+
+  .look.is-shown {
+    z-index: 2;
+    opacity: 1;
+  }
+
+  /* The light theme: ink on white, multiplied */
+  @media (prefers-color-scheme: light) {
+    :global(:root:not([data-theme='dark'])) .face {
+      mix-blend-mode: multiply;
+    }
+
+    :global(:root:not([data-theme='dark'])) video,
+    :global(:root:not([data-theme='dark'])) .look {
+      filter: invert(1) hue-rotate(180deg);
+    }
+  }
+
+  :global(:root[data-theme='light']) .face {
+    mix-blend-mode: multiply;
+  }
+
+  :global(:root[data-theme='light']) video,
+  :global(:root[data-theme='light']) .look {
+    filter: invert(1) hue-rotate(180deg);
+  }
+</style>

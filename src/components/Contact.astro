@@ -189,6 +189,14 @@ const arrow = 'M7 17L17 7M8 7h9v9';
       visibility 0s 0.15s;
   }
 
+  /* Without a pointer to hover with they never show, and on a narrow screen there's no room for them, so
+     they're not there at all: hidden, a card still takes room, and it pushed the page wider than a phone */
+  @media (hover: none), (max-width: 40rem) {
+    .card {
+      display: none;
+    }
+  }
+
   @media (hover: hover) {
     .channel:hover .card,
     .channel a:focus-visible + .card {

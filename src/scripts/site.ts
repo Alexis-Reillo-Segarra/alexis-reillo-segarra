@@ -40,6 +40,8 @@ const here = new IntersectionObserver(
   { rootMargin: '-40% 0px -55% 0px' },
 );
 for (const section of sections) here.observe(section);
+// Before any section reaches that band (the top of the page, on a short screen), it's the first one
+links.at(0)?.setAttribute('aria-current', 'true');
 
 /* ---------------------------------------------------------------- the time in Alicante */
 

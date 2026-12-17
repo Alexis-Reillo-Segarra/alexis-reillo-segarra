@@ -17,7 +17,7 @@ const link = (href: string, text: string) => `<a href="${href}" target="_blank" 
 
 const copy: Record<Lang, { updated: string; parts: { title: string; body: string[] }[] }> = {
   es: {
-    updated: 'Actualizado el 8 de diciembre de 2026.',
+    updated: 'Actualizado el 17 de diciembre de 2026.',
     parts: [
       {
         title: 'Quién está detrás',
@@ -30,6 +30,8 @@ const copy: Record<Lang, { updated: string; parts: { title: string; body: string
         body: [
           `<strong>Al visitarla.</strong> La web está alojada en Vercel Inc., que, como cualquier servidor, recibe tu dirección IP y los datos técnicos de cada petición (navegador, página, hora) para servírtela y protegerla de abusos. Lo hace por encargo mío. La base es el interés legítimo en que la web funcione y sea segura (art. 6.1.f del RGPD).`,
           `<strong>Estadísticas.</strong> Uso Vercel Web Analytics para saber cuántas visitas recibe la web y qué se lee. No usa cookies ni guarda nada en tu dispositivo: distingue las visitas con un código calculado a partir de cada petición, que se descarta a las 24 horas y no permite seguirte de un día a otro ni entre webs. Yo solo veo cifras agregadas. La base es el interés legítimo en conocer el uso de la web (art. 6.1.f), y puedes oponerte escribiéndome. ${link('https://vercel.com/docs/analytics/privacy-policy', 'Cómo lo explica Vercel')}.`,
+          `<strong>Si usas el chat.</strong> Tus preguntas, junto con los últimos mensajes de esa conversación, se envían a OpenAI para que su IA redacte la respuesta a partir de lo que cuenta esta web. Le indico que no las guarde, y según sus condiciones no las usa para entrenar sus modelos (${link('https://openai.com/policies/api-data-usage-policies', 'cómo lo explica OpenAI')}). Yo no guardo ninguna conversación: desaparece al cerrar o recargar la página. Por eso, no escribas en él datos personales. La base es tu consentimiento al usarlo (art. 6.1.a).`,
+          `<strong>Límite de preguntas.</strong> Para evitar abusos, cada visitante puede hacer un número limitado de preguntas por hora. Para contarlas guardo un código calculado a partir de tu dirección IP (no la dirección en sí) en Upstash, que lo borra a la hora. La base es el interés legítimo en proteger el servicio (art. 6.1.f).`,
           `<strong>Si me escribes.</strong> Uso tu dirección y tu mensaje solo para contestarte, mientras dure la conversación. El correo lo gestiona Google (Gmail). La base es tu consentimiento al escribirme (art. 6.1.a).`,
           'No vendo ni cedo datos a nadie más.',
         ],
@@ -37,7 +39,7 @@ const copy: Record<Lang, { updated: string; parts: { title: string; body: string
       {
         title: 'Fuera de la Unión Europea',
         body: [
-          'Vercel y Google son empresas de EE. UU. Ambas están adheridas al Marco de Privacidad de Datos UE-EE. UU. y usan las cláusulas contractuales tipo de la Comisión Europea, que protegen tus datos allí.',
+          'Vercel, Google, OpenAI y Upstash son empresas de EE. UU. Están adheridas al Marco de Privacidad de Datos UE-EE. UU. o usan las cláusulas contractuales tipo de la Comisión Europea, que protegen tus datos allí.',
         ],
       },
       {
@@ -63,7 +65,7 @@ const copy: Record<Lang, { updated: string; parts: { title: string; body: string
     ],
   },
   en: {
-    updated: 'Updated December 8, 2026.',
+    updated: 'Updated December 17, 2026.',
     parts: [
       {
         title: 'Who runs this site',
@@ -76,6 +78,8 @@ const copy: Record<Lang, { updated: string; parts: { title: string; body: string
         body: [
           `<strong>When you visit.</strong> The site is hosted by Vercel Inc., which, like any web server, receives your IP address and the technical details of each request (browser, page, time) to serve the site and protect it from abuse. Vercel does this on my behalf. The legal basis is my legitimate interest in keeping the site up and secure (Art. 6(1)(f) GDPR).`,
           `<strong>Statistics.</strong> I use Vercel Web Analytics to see how many visits the site gets and which pages people read. It doesn't use cookies or store anything on your device: it tells visits apart with a hash computed from each request, which is discarded after 24 hours and can't track you from one day to the next or across sites. I only see aggregate numbers. The legal basis is my legitimate interest in understanding how the site is used (Art. 6(1)(f)), and you can opt out by emailing me. ${link('https://vercel.com/docs/analytics/privacy-policy', 'Vercel’s explanation')}.`,
+          `<strong>If you use the chat.</strong> Your questions, along with the last few messages of that conversation, are sent to OpenAI so its AI can write the answer from what this site says. I tell it not to store them, and under its terms it doesn’t use them to train its models (${link('https://openai.com/policies/api-data-usage-policies', 'OpenAI’s explanation')}). I don’t keep any conversation: it’s gone when you close or reload the page. So please don’t include personal information. The legal basis is the consent you give by using it (Art. 6(1)(a)).`,
+          `<strong>Question limit.</strong> To prevent abuse, each visitor can ask a limited number of questions per hour. To count them, I store a hash computed from your IP address (not the address itself) with Upstash, which deletes it after an hour. The legal basis is my legitimate interest in protecting the service (Art. 6(1)(f)).`,
           `<strong>If you email me.</strong> I only use your address and message to reply, for as long as the conversation lasts. Email is handled by Google (Gmail). The legal basis is the consent you give by writing to me (Art. 6(1)(a)).`,
           'I don’t sell or share your data with anyone.',
         ],
@@ -83,7 +87,7 @@ const copy: Record<Lang, { updated: string; parts: { title: string; body: string
       {
         title: 'Data transfers outside the EU',
         body: [
-          'Vercel and Google are US companies. Both are certified under the EU-U.S. Data Privacy Framework and use the European Commission’s Standard Contractual Clauses, which protect your data there.',
+          'Vercel, Google, OpenAI, and Upstash are US companies. They’re certified under the EU-U.S. Data Privacy Framework or use the European Commission’s Standard Contractual Clauses, which protect your data there.',
         ],
       },
       {

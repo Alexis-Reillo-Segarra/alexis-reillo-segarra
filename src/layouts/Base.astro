@@ -14,6 +14,8 @@ import favicon from '../assets/favicon.png';
 import touchIcon from '../assets/apple-touch-icon.png';
 import preview from '../assets/og.png';
 import Aside from '../components/Aside.astro';
+import Bot from '../components/Bot.astro';
+import Chat from '../components/Chat.astro';
 import Palette from '../components/Palette.astro';
 import { profile } from '../data/content';
 import { languages, pages, useTranslations, type Lang, type Page } from '../i18n/ui';
@@ -78,8 +80,12 @@ const langs = Object.keys(languages).filter((other): other is Lang => Object.has
       </main>
     </div>
     <Palette lang={lang} page={page} />
+    <Bot lang={lang} />
+    <Chat lang={lang} />
     <script>
       import '../scripts/site';
+      import '../scripts/bot';
+      import '../scripts/chat';
     </script>
   </body>
 </html>

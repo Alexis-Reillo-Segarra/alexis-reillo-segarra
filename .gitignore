@@ -7,3 +7,10 @@ dist/
 .DS_Store
 .vercel
 .env*
+*.blend1
+
+# Kept locally, out of the repo: the bot's Blender scene, the scripts that render it, and design notes
+assets/bot/
+scripts/bot/
+scripts/bot.ts
+docs/
