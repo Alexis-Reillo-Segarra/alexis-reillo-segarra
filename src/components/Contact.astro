@@ -113,17 +113,17 @@ const arrow = 'M7 17L17 7M8 7h9v9';
 
 <style>
   .lead {
-    margin: 0 0 2rem;
+    margin: 0 0 1.5rem;
     max-width: 30ch;
-    font-size: clamp(1.3rem, 2.2vw, 1.9rem);
-    line-height: 1.15;
-    letter-spacing: -0.04em;
+    font-size: 1.25rem;
+    line-height: 1.4;
+    letter-spacing: -0.03em;
     font-weight: 500;
   }
 
   .links {
     list-style: none;
-    margin: 0 0 2rem;
+    margin: 0 0 1.25rem;
     padding: 0;
     display: flex;
     flex-wrap: wrap;
@@ -138,8 +138,8 @@ const arrow = 'M7 17L17 7M8 7h9v9';
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;
-    font-size: 1.05rem;
-    font-weight: 500;
+    font-size: 0.9rem;
+    font-weight: 400;
     transition:
       color 0.25s,
       transform 0.35s cubic-bezier(0.3, 0.7, 0.3, 1);
@@ -150,6 +150,7 @@ const arrow = 'M7 17L17 7M8 7h9v9';
   }
 
   .links a svg {
+    color: var(--muted);
     width: 0.9rem;
     height: 0.9rem;
   }
@@ -394,9 +395,7 @@ const arrow = 'M7 17L17 7M8 7h9v9';
     display: inline-flex;
     align-items: center;
     gap: 0.6rem;
-    padding: 0.55rem 0.8rem;
-    border: 1px solid var(--line);
-    border-radius: 8px;
+    padding: 0.35rem 0;
     color: var(--muted);
     font-size: 0.85rem;
     transition: color 0.2s;

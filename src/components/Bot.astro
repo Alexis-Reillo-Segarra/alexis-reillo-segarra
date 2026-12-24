@@ -44,12 +44,6 @@ const t = useTranslations(lang);
     display: none;
   }
 
-  @media (prefers-color-scheme: light) {
-    :global(:root:not([data-theme='dark'])) .bot {
-      mix-blend-mode: multiply;
-    }
-  }
-
   :global(:root[data-theme='light']) .bot {
     mix-blend-mode: multiply;
   }

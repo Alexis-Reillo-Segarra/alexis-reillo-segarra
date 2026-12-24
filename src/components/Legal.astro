@@ -154,16 +154,14 @@ const { updated, parts } = copy[lang];
 
   h2 {
     margin: 2.5rem 0 0.75rem;
-    font-size: 0.78rem;
-    font-weight: 400;
-    color: var(--muted);
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
+    font-size: 1rem;
+    font-weight: 500;
   }
 
   p {
     margin: 0;
-    font-size: 0.95rem;
+    color: var(--muted);
+    font-size: 0.875rem;
   }
 
   p + p {
@@ -171,6 +169,7 @@ const { updated, parts } = copy[lang];
   }
 
   p :global(strong) {
+    color: var(--ink);
     font-weight: 600;
   }
 

@@ -133,11 +133,8 @@ type Theme = 'light' | 'dark';
 
 const WAVE = 1400; // ms the other theme takes to cross the page
 
-const themeNow = (): Theme => {
-  const { theme } = root.dataset;
-  if (theme === 'light' || theme === 'dark') return theme;
-  return matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-};
+// Dark, whatever the system's theme, until the button says otherwise
+const themeNow = (): Theme => (root.dataset.theme === 'light' ? 'light' : 'dark');
 
 // The other theme comes in as a wave from the button it was asked for with (from the middle of the
 // screen if that's out of sight): the page as it's going to be, uncovered over the page as it was through
@@ -254,51 +251,6 @@ if (fine && !still) {
     });
     link.addEventListener('pointerleave', () => {
       link.style.transform = '';
-    });
-  }
-}
-
-/* ---------------------------------------------------------------- a project's preview, by the cursor */
-
-const preview = one('[data-preview]', HTMLElement);
-const label = preview ? one('[data-preview-label]', HTMLElement, preview) : null;
-if (preview && label && fine) {
-  const at = { x: 0, y: 0 };
-  const shown = { x: 0, y: 0 };
-  let frame = 0;
-  // The project's picture, if it has one; its name in the empty frame if not
-  const pictures = all('[data-preview-image]', HTMLImageElement, preview);
-  const picture = (name: string) => {
-    let found = false;
-    for (const image of pictures) {
-      image.hidden = image.dataset.previewImage !== name;
-      found ||= !image.hidden;
-    }
-    label.hidden = found;
-    label.textContent = name;
-  };
-  const follow = () => {
-    shown.x += (at.x - shown.x) * (still ? 1 : 0.18);
-    shown.y += (at.y - shown.y) * (still ? 1 : 0.18);
-    preview.style.transform = `translate3d(${String(shown.x + 24)}px, ${String(shown.y - 90)}px, 0)`;
-    frame = requestAnimationFrame(follow);
-  };
-  for (const row of all('[data-project]', HTMLElement)) {
-    row.addEventListener('pointerenter', (event) => {
-      at.x = shown.x = event.clientX;
-      at.y = shown.y = event.clientY;
-      picture(row.dataset.project ?? '');
-      preview.classList.add('is-shown');
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(follow);
-    });
-    row.addEventListener('pointermove', (event) => {
-      at.x = event.clientX;
-      at.y = event.clientY;
-    });
-    row.addEventListener('pointerleave', () => {
-      preview.classList.remove('is-shown');
-      cancelAnimationFrame(frame);
     });
   }
 }

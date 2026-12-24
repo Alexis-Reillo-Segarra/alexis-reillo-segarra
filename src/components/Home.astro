@@ -17,15 +17,15 @@ const { lang } = Astro.props;
 const t = useTranslations(lang);
 ---
 
-<Section name={t('section.story')} index={0} typeAt={0.6}>
+<Section name={t('section.story')} typeAt={0.6}>
   <Story lang={lang} />
 </Section>
-<Section name={t('section.timeline')} index={1}>
+<Section name={t('section.timeline')}>
   <Timeline lang={lang} />
 </Section>
-<Section name={t('section.projects')} index={2}>
+<Section name={t('section.projects')}>
   <Projects lang={lang} />
 </Section>
-<Section name={t('section.contact')} index={3} last>
+<Section name={t('section.contact')} last>
   <Contact lang={lang} />
 </Section>
