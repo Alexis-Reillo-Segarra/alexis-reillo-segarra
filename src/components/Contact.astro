@@ -20,7 +20,7 @@ const { lang } = Astro.props;
 const t = useTranslations(lang);
 const path = (url: string) => new URL(url).pathname.replace(/^\/|\/$/g, '');
 const site = Astro.site!.hostname.replace(/^www\./, '');
-// The meadow with its words, which LinkedIn and X wear as the header; and the README the GitHub profile
+// The two hands, one drawn in dots, which LinkedIn and X wear as the header; and the README the GitHub profile
 // shows (this repository's own), as small as the cards show them
 const banner = await getImage({ src: header, width: 640, format: 'webp' });
 const readme = await getImage({ src: readmeBanner, width: 560, format: 'webp' });
