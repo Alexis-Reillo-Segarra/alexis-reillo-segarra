@@ -18,7 +18,7 @@ import Bot from '../components/Bot.astro';
 import Chat from '../components/Chat.astro';
 import Palette from '../components/Palette.astro';
 import { profile } from '../data/content';
-import { languages, pages, useTranslations, type Lang, type Page } from '../i18n/ui';
+import { langs, pages, useTranslations, type Lang, type Page } from '../i18n/ui';
 
 interface Props {
   lang: Lang;
@@ -33,7 +33,6 @@ const description = page === 'home' ? t('meta.description') : t('legal.descripti
 const absolute = (path: string) => new URL(path, Astro.site).href;
 const url = absolute(pages[page][lang]);
 const image = absolute(preview.src);
-const langs = Object.keys(languages).filter((other): other is Lang => Object.hasOwn(languages, other));
 ---
 
 <!doctype html>

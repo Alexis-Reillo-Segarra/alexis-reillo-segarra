@@ -17,17 +17,17 @@ import { signature } from '../src/data/signature.ts';
 
 const BG = '#050505';
 const INK = '#edece8';
-const FACE = { left: 106, top: 0, width: 350, height: 350 } as const;
+const FACE = { left: 106, top: 0, width: 350, height: 350 };
 
 const { values } = parseArgs({ options: { avatar: { type: 'string' } } });
 
 // The name across the middle of a dark picture this size, as wide as `across` of it
-function picture(width: number, height: number, across: number): string {
-  const [x = 0, y = 0, w = 1, h = 1] = signature.viewBox.split(' ').map(Number);
+function picture(width: number, height: number, across: number) {
+  const [x, y, w, h] = signature.viewBox.split(' ').map(Number);
   const scale = Math.min((width * across) / w, (height * 0.6) / h);
   const left = (width - w * scale) / 2 - x * scale;
   const top = (height - h * scale) / 2 - y * scale;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${String(width)}" height="${String(height)}">
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">
   <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch"/>
     <feColorMatrix values="0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 1 0"/></filter>
   <rect width="100%" height="100%" fill="${BG}"/>
@@ -46,7 +46,7 @@ const draw = async (svg: string, path: string) => {
 await draw(picture(1200, 630, 0.62), 'src/assets/og.png');
 await draw(picture(1600, 480, 0.5), 'assets/banner.png');
 
-if (values.avatar !== undefined) {
+if (values.avatar) {
   const face = sharp(values.avatar).extract(FACE);
   await face.clone().resize(96, 96).png().toFile('src/assets/favicon.png');
   await face.clone().resize(180, 180).png().toFile('src/assets/apple-touch-icon.png');

@@ -20,29 +20,24 @@
 import { clips, look, rest, type ClipName, type Pose } from '../data/bot';
 
 /** What the chat is doing, as the face shows it */
-export type Mood = 'idle' | 'thinking' | 'answering' | 'error' | 'greeting';
+type Mood = 'idle' | 'thinking' | 'answering' | 'error' | 'greeting';
 
 /** The loops a face settles in */
 type Steady = 'idle' | 'hover' | 'thinking' | 'answering';
-
-const loops = { idle: 'idle', hover: 'hover', thinking: 'thinking', answering: 'answering' } as const satisfies Record<
-  Steady,
-  ClipName
->;
 
 /** How long a clip fades in over another, cutting in where it isn't calm, in ms */
 const FADE = 140;
 
 /** Watching the pointer: from how near (in heads, from the head's middle) to how far, and how long the
  * pointer can stay still before it gets back to its clip (and its blinking) a while, in ms */
-const WATCH = { near: 0.55, far: 3.2, still: 2500, rest: 1500 } as const;
+const WATCH = { near: 0.55, far: 3.2, still: 2500, rest: 1500 };
 
 /** What the bot does down in the corner, before anyone opens the chat */
-const corner = ['hello', 'idle', 'hover-in', 'hover', 'hover-out'] as const satisfies readonly ClipName[];
+const corner: ClipName[] = ['hello', 'idle', 'hover-in', 'hover', 'hover-out'];
 
 interface Face {
-  readonly root: HTMLElement;
-  readonly videos: readonly [HTMLVideoElement, HTMLVideoElement];
+  root: HTMLElement;
+  videos: HTMLVideoElement[];
   /** Which of the two shows */
   shown: 0 | 1;
   /** What's playing, if anything is yet */
@@ -56,8 +51,8 @@ interface Face {
   /** A cut in progress, which the next waits for */
   cutting: Promise<void>;
   /** Its look sheet, its four layers, and whether it shows */
-  readonly look: HTMLElement | null;
-  readonly layers: readonly HTMLElement[];
+  look: HTMLElement;
+  layers: HTMLElement[];
   showing: boolean;
   /** Watching the pointer: since when, where it's looking and where to, and not again until when */
   watching: boolean;
@@ -68,13 +63,13 @@ interface Face {
 }
 
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const names = Object.keys(clips).filter((name): name is ClipName => Object.hasOwn(clips, name));
+const names = Object.keys(clips) as ClipName[];
 
 /* ---------------------------------------------------------------- the clips, fetched once */
 
 const sources = new Map<ClipName, Promise<string>>();
 
-const source = (name: ClipName): Promise<string> => {
+const source = (name: ClipName) => {
   let found = sources.get(name);
   if (!found) {
     found = fetch(clips[name].url)
@@ -88,25 +83,19 @@ const source = (name: ClipName): Promise<string> => {
 };
 
 /** Once a frame of it is on the screen */
-const painted = (video: HTMLVideoElement): Promise<void> =>
-  new Promise((resolve) => {
+const painted = (video: HTMLVideoElement) =>
+  new Promise<void>((resolve) => {
     if ('requestVideoFrameCallback' in video) {
-      video.requestVideoFrameCallback(() => {
-        resolve();
-      });
+      video.requestVideoFrameCallback(() => resolve());
     } else {
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          resolve();
-        });
-      });
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
     }
   });
 
 /* ---------------------------------------------------------------- one face */
 
 /** At rest, a picture: before anything plays, if nothing can, or for less motion */
-const atRest = (face: Face): void => {
+const atRest = (face: Face) => {
   const [first, second] = face.videos;
   first.poster = rest.src;
   first.classList.add('is-shown');
@@ -115,18 +104,18 @@ const atRest = (face: Face): void => {
 
 /* ---------------------------------------------------------------- watching the pointer */
 
-const clamp = (n: number, most: number): number => Math.min(most, Math.max(0, n));
+const clamp = (n: number, most: number) => Math.min(most, Math.max(0, n));
 
 /** Where a frame of the sheet is, as a background position */
-const at = (col: number, row: number): string =>
-  `${String((col / (look.cols - 1)) * 100)}% ${String((row / (look.rows - 1)) * 100)}%`;
+const at = (col: number, row: number) =>
+  `${(col / (look.cols - 1)) * 100}% ${(row / (look.rows - 1)) * 100}%`;
 
 /**
  * Shows a way of looking, in the head's units (x right, y up), between the sheet's frames: the four
  * nearest, one over another, each as opaque as its share of a bilinear mix. Laid one over another, the
  * second shows by how far across it is, the third and fourth so that each ends up with its share
  */
-const draw = (face: Face, x: number, y: number): void => {
+const draw = (face: Face, x: number, y: number) => {
   const u = clamp(((x / look.reach.x + 1) / 2) * (look.cols - 1), look.cols - 1);
   const v = clamp(((1 - y / look.reach.y) / 2) * (look.rows - 1), look.rows - 1);
   const c0 = Math.floor(u);
@@ -139,23 +128,23 @@ const draw = (face: Face, x: number, y: number): void => {
   const shares = [1, fx, both < 1 ? ((1 - fx) * fy) / (1 - both) : 0, both];
   const frames = [at(c0, r0), at(c1, r0), at(c0, r1), at(c1, r1)];
   face.layers.forEach((layer, i) => {
-    layer.style.backgroundPosition = frames[i] ?? frames[0] ?? '50% 50%';
-    layer.style.opacity = String(shares[i] ?? 0);
+    layer.style.backgroundPosition = frames[i];
+    layer.style.opacity = String(shares[i]);
   });
 };
 
-const hideLook = (face: Face): void => {
-  if (!face.look || !face.showing) return;
+const hideLook = (face: Face) => {
+  if (!face.showing) return;
   face.showing = false;
   face.watching = false;
   face.look.classList.remove('is-shown');
 };
 
 /** Its eyes after where the pointer is, a frame at a time, until they're back in the middle */
-const follow = (face: Face): void => {
+const follow = (face: Face) => {
   let last = performance.now();
-  const step = (now: number): void => {
-    if (!face.showing || !face.look) return;
+  const step = (now: number) => {
+    if (!face.showing) return;
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     if (face.watching && now - face.since > WATCH.still) {
@@ -183,9 +172,9 @@ const follow = (face: Face): void => {
 };
 
 /** Whether the pointer is close enough to watch, and where it is to it */
-const consider = (face: Face, x: number, y: number, now: number): void => {
+const consider = (face: Face, x: number, y: number, now: number) => {
   const box = face.root.getBoundingClientRect();
-  if (box.width === 0 || !face.look) return;
+  if (box.width === 0) return;
   const dx = x - (box.left + box.width / 2);
   const dy = y - (box.top + box.height / 2);
   const far = Math.hypot(dx, dy) / box.width;
@@ -203,7 +192,7 @@ const consider = (face: Face, x: number, y: number, now: number): void => {
       if (!face.showing) {
         face.showing = true;
         face.gaze = { x: 0, y: 0, vx: 0, vy: 0 };
-        const image = `url("${face.look.dataset.sheet ?? ''}")`;
+        const image = `url("${face.look.dataset.sheet}")`;
         for (const layer of face.layers) layer.style.backgroundImage = image;
         draw(face, 0, 0);
         face.look.classList.add('is-shown');
@@ -215,7 +204,7 @@ const consider = (face: Face, x: number, y: number, now: number): void => {
 };
 
 /** Whether a loop is calm now: at its first pose, where another clip can start without a jump */
-const calm = (face: Face): boolean => {
+const calm = (face: Face) => {
   if (face.clip === null) return true;
   const video = face.videos[face.shown];
   const t = video.currentTime % clips[face.clip].seconds;
@@ -223,7 +212,7 @@ const calm = (face: Face): boolean => {
 };
 
 /** Shows a clip from its start, cutting straight to it, or fading it in over what was there */
-const cut = (face: Face, name: ClipName, fade: boolean): Promise<void> => {
+const cut = (face: Face, name: ClipName, fade: boolean) => {
   face.cutting = face.cutting.then(async () => {
     const next = face.shown === 0 ? 1 : 0;
     const video = face.videos[next];
@@ -251,14 +240,12 @@ const cut = (face: Face, name: ClipName, fade: boolean): Promise<void> => {
 
 /** The clips that take a pose to a loop: those in between, then the loop */
 const way = (from: Pose, to: Steady): ClipName[] => {
-  const goal = clips[loops[to]].from;
+  const goal = clips[to].from;
   // Breadth first, through the clips that go from one pose to another
   const seen = new Set<Pose>([from]);
   const paths: { pose: Pose; path: ClipName[] }[] = [{ pose: from, path: [] }];
-  while (paths.length > 0) {
-    const here = paths.shift();
-    if (!here) break;
-    if (here.pose === goal) return [...here.path, loops[to]];
+  for (const here of paths) {
+    if (here.pose === goal) return [...here.path, to];
     for (const name of names) {
       const clip = clips[name];
       if (clip.loop || clip.from !== here.pose || clip.to === clip.from || seen.has(clip.to)) continue;
@@ -267,21 +254,20 @@ const way = (from: Pose, to: Steady): ClipName[] => {
     }
   }
   // No way there: from rest, faded in
-  return from === 'rest' ? [loops[to]] : way('rest', to);
+  return from === 'rest' ? [to] : way('rest', to);
 };
 
 /** Plays what's next in the queue, or works out the way to where it's going */
-const onward = (face: Face, fade: boolean): void => {
+const onward = (face: Face, fade: boolean) => {
   if (face.asleep) return;
   const pose = face.clip === null ? 'none' : clips[face.clip].to;
-  const next = face.queue.shift() ?? way(pose, face.steady).at(0);
-  if (next === undefined) return;
-  if (face.queue.length === 0 && next !== loops[face.steady]) face.queue = way(clips[next].to, face.steady);
+  const next = face.queue.shift() ?? way(pose, face.steady)[0];
+  if (face.queue.length === 0 && next !== face.steady) face.queue = way(clips[next].to, face.steady);
   void cut(face, next, fade || (face.clip !== null && clips[next].from !== clips[face.clip].to));
 };
 
 /** Where it should settle: from a loop it goes now, after anything that's playing once */
-const settle = (face: Face, steady: Steady): void => {
+const settle = (face: Face, steady: Steady) => {
   if (face.steady === steady) return;
   face.steady = steady;
   if (still || face.clip === null || !clips[face.clip].loop) {
@@ -293,28 +279,25 @@ const settle = (face: Face, steady: Steady): void => {
 };
 
 /** A passing act (a greeting, being lost), now, and then on to where it was going */
-const act = (face: Face, name: ClipName): void => {
+const act = (face: Face, name: ClipName) => {
   if (still || face.asleep || face.clip === null) return;
   face.queue = [name];
   if (clips[face.clip].loop) onward(face, !calm(face) || clips[face.clip].from !== clips[name].from);
 };
 
-const faces: Face[] = Array.from(document.querySelectorAll('[data-face]')).flatMap((root) => {
-  if (!(root instanceof HTMLElement)) return [];
-  const [first, second] = Array.from(root.querySelectorAll('video'));
-  if (!first || !second) return [];
-  const sheet = root.querySelector('[data-look]');
+const faces = [...document.querySelectorAll<HTMLElement>('[data-face]')].map((root) => {
+  const sheet = root.querySelector<HTMLElement>('[data-look]')!;
   const face: Face = {
     root,
-    videos: [first, second],
+    videos: [...root.querySelectorAll('video')],
     shown: 0,
     clip: null,
     queue: [],
     steady: 'idle',
     asleep: false,
     cutting: Promise.resolve(),
-    look: sheet instanceof HTMLElement ? sheet : null,
-    layers: sheet ? Array.from(sheet.children).filter((layer) => layer instanceof HTMLElement) : [],
+    look: sheet,
+    layers: [...sheet.querySelectorAll('span')],
     showing: false,
     watching: false,
     since: 0,
@@ -328,17 +311,16 @@ const faces: Face[] = Array.from(document.querySelectorAll('[data-face]')).flatM
       if (video === face.videos[face.shown]) onward(face, false);
     });
   }
-  return [face];
+  return face;
 });
 
-const faceIn = (element: Element | null): Face | undefined => faces.find((face) => face.root === element);
+const faceIn = (element: Element) => faces.find((face) => face.root === element)!;
 
 /* ---------------------------------------------------------------- what the page asks of them */
 
 /** Starts a face: with its hello (the page's first sight of it), a greeting, or just as it was */
-export const wake = (root: Element | null, first: 'hello' | 'greeting' | null): void => {
+export const wake = (root: Element, first: 'hello' | 'greeting' | null) => {
   const face = faceIn(root);
-  if (!face) return;
   face.asleep = false;
   if (still) {
     atRest(face);
@@ -351,7 +333,7 @@ export const wake = (root: Element | null, first: 'hello' | 'greeting' | null): 
     for (const name of first === 'hello' ? corner : names) void source(name);
   });
   const was = face.clip;
-  if (first === null && was === loops.idle) {
+  if (first === null && was === 'idle') {
     // Idling when it was put away: it picks up where it was
     void face.videos[face.shown].play().catch(() => {
       atRest(face);
@@ -364,9 +346,8 @@ export const wake = (root: Element | null, first: 'hello' | 'greeting' | null): 
 };
 
 /** Stops a face, hidden away: it starts again with wake() */
-export const sleep = (root: Element | null): void => {
+export const sleep = (root: Element) => {
   const face = faceIn(root);
-  if (!face) return;
   face.asleep = true;
   face.queue = [];
   hideLook(face);
@@ -374,7 +355,7 @@ export const sleep = (root: Element | null): void => {
 };
 
 /** Puts a mood on every face that's awake */
-export const setMood = (mood: Mood): void => {
+export const setMood = (mood: Mood) => {
   for (const face of faces) {
     if (face.asleep) continue;
     if (mood === 'error' || mood === 'greeting') {
@@ -398,46 +379,30 @@ if (!still && matchMedia('(pointer: fine)').matches) {
 
 /* ---------------------------------------------------------------- the bot down in the corner */
 
-const found = document.querySelector('[data-bot]');
-const bot = found instanceof HTMLButtonElement ? found : null;
-const botFace = bot?.querySelector('[data-face]') ?? null;
+const bot = document.querySelector<HTMLElement>('[data-bot]')!;
+const botFace = faceIn(bot.querySelector('[data-face]')!);
 
-/** Where the bot's head is on the page, for the chat to grow out of */
-export const botBox = (): DOMRect | null => botFace?.getBoundingClientRect() ?? null;
-
-if (bot) {
-  bot.hidden = false;
-  // It comes in once the page has (as the highlighter does)
-  window.setTimeout(() => {
-    wake(botFace, 'hello');
-  }, 2300);
-  // Pointed at, it's pleased
-  bot.addEventListener('pointerenter', (event) => {
-    const face = faceIn(botFace);
-    if (face && event.pointerType === 'mouse' && face.steady === 'idle') settle(face, 'hover');
-  });
-  bot.addEventListener('pointerleave', () => {
-    const face = faceIn(botFace);
-    if (face?.steady === 'hover') settle(face, 'idle');
-  });
-}
+bot.hidden = false;
+// It comes in once the page has (as the highlighter does)
+setTimeout(() => wake(botFace.root, 'hello'), 2300);
+// Pointed at, it's pleased
+bot.addEventListener('pointerenter', (event) => {
+  if (event.pointerType === 'mouse' && botFace.steady === 'idle') settle(botFace, 'hover');
+});
+bot.addEventListener('pointerleave', () => {
+  if (botFace.steady === 'hover') settle(botFace, 'idle');
+});
 
 /* ---------------------------------------------------------------- only in `npm run dev`: any mood */
 
 // ?bot=thinking holds a mood, to see it; ?bot=cycle goes through them, a few seconds each
 if (import.meta.env.DEV) {
-  const asked = new URLSearchParams(location.search).get('bot') ?? '';
-  const moods = ['thinking', 'answering', 'idle', 'error', 'greeting'] as const satisfies readonly Mood[];
+  const asked = new URLSearchParams(location.search).get('bot');
+  const moods: Mood[] = ['thinking', 'answering', 'idle', 'error', 'greeting'];
   const mood = moods.find((one) => one === asked);
-  if (mood) {
-    window.setTimeout(() => {
-      setMood(mood);
-    }, 4600);
-  } else if (asked === 'cycle') {
+  if (mood) setTimeout(() => setMood(mood), 4600);
+  else if (asked === 'cycle') {
     let i = 0;
-    window.setInterval(() => {
-      setMood(moods[i % moods.length] ?? 'idle');
-      i += 1;
-    }, 3000);
+    setInterval(() => setMood(moods[i++ % moods.length]), 3000);
   }
 }

@@ -3,27 +3,9 @@
  * pen takes, stretch by stretch. Written by scripts/signature.ts: run it again rather than edit this.
  */
 
-export interface Trace {
-  /** Where the pen goes, in the letters' units */
-  readonly d: string;
-  /** How wide the letter is there */
-  readonly width: number;
-  /** When the pen gets there, and how long it takes over it (steadily: the pace changes from one
-   * stretch to the next), in s from the page opening */
-  readonly at: number;
-  readonly duration: number;
-}
-
-export interface Signature {
-  readonly text: string;
-  readonly viewBox: string;
-  readonly ink: readonly string[];
-  readonly traces: readonly Trace[];
-  /** When the pen has finished, in s from the page opening */
-  readonly end: number;
-}
-
-export const signature: Signature = {
+// viewBox and ink: the letters. traces: where the pen goes (d), how wide the letter is there, and when the pen
+// gets there and how long it takes over it, in s from the page opening; end: when it has finished
+export const signature = {
   "text": "Alexis Reillo",
   "viewBox": "-2.0 20.1 485.1 83.0",
   "ink": [

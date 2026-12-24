@@ -7,8 +7,8 @@
  * from under them.
  */
 import BotFace from './BotFace.astro';
-import { pages, useTranslations, type Lang } from '../i18n/ui';
-import { limits, sources } from '../utils/chat';
+import { pages, sections, useTranslations, type Lang } from '../i18n/ui';
+import { limits } from '../utils/chat';
 
 interface Props {
   lang: Lang;
@@ -67,10 +67,10 @@ const t = useTranslations(lang);
   <p class="sr-only" role="status" data-chat-status></p>
   <template data-chat-sources>
     {
-      sources.map((source) => {
-        const name = t(`section.${source}`);
+      sections.map((section) => {
+        const name = t(`section.${section}`);
         return (
-          <a data-source={source} href={`${pages.home[lang]}#${name}`}>
+          <a data-source={section} href={`${pages.home[lang]}#${name}`}>
             {name}
           </a>
         );

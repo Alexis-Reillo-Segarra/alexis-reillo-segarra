@@ -22,7 +22,7 @@ const projects = await Promise.all(
       { href: demo, label: t('projects.demo') },
       { href: code, label: t('projects.code') },
       { href: writeup, label: t('projects.writeup') },
-    ].flatMap(({ href, label }) => (href === undefined ? [] : [{ href, label }]));
+    ].filter(({ href }) => href);
     return { ...project.data, year: project.data.date.slice(0, 4), links, Summary: (await render(project)).Content };
   }),
 );

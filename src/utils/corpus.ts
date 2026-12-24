@@ -3,17 +3,16 @@
  * into pieces by section, in each language, for the chat's server to find the pieces a question is about
  * (src/pages/api/chat.ts). Nothing else goes in, so the chat can't say what the page doesn't.
  */
-import type { Lang } from '../i18n/ui';
+import type { Lang, Section } from '../i18n/ui';
 import { facts, profile, profiles } from '../data/content';
 import { ageOn, dayIn } from './age';
-import type { Source } from './chat';
 import { projectsIn, storyIn, timelineIn } from './content';
 
 /** A piece of the portfolio: where on the page it is, in which language, and what it says */
 export interface Piece {
-  readonly source: Source;
-  readonly lang: Lang;
-  readonly text: string;
+  source: Section;
+  lang: Lang;
+  text: string;
 }
 
 const words = {
@@ -49,10 +48,10 @@ const words = {
     date: 'Date',
     links: 'Links',
   },
-} as const satisfies Record<Lang, Record<string, string>>;
+};
 
 /** Markdown as plain words: no tags, emphasis or link syntax */
-const plain = (markdown: string): string =>
+const plain = (markdown: string) =>
   markdown
     .replace(/<[^>]+>/g, '')
     .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
@@ -60,8 +59,7 @@ const plain = (markdown: string): string =>
     .replace(/\n{3,}/g, '\n\n')
     .trim();
 
-const lines = (...parts: readonly (string | false | undefined)[]): string =>
-  parts.filter((part): part is string => typeof part === 'string' && part !== '').join('\n');
+const lines = (...parts: (string | false | undefined)[]) => parts.filter(Boolean).join('\n');
 
 /** The portfolio in a language, in pieces */
 export async function piecesIn(lang: Lang): Promise<Piece[]> {
@@ -69,10 +67,8 @@ export async function piecesIn(lang: Lang): Promise<Piece[]> {
   const pieces: Piece[] = [];
   const story = await storyIn(lang);
   pieces.push({ source: 'story', lang, text: lines(w.about, plain(story.body ?? '')) });
-  if (story.data.stack.length > 0) {
-    const stack = story.data.stack.map(({ group, items }) => `${group}: ${items.join(', ')}`);
-    pieces.push({ source: 'story', lang, text: lines(w.stack, ...stack) });
-  }
+  const stack = story.data.stack.map(({ group, items }) => `${group}: ${items.join(', ')}`);
+  pieces.push({ source: 'story', lang, text: lines(w.stack, ...stack) });
   for (const step of await timelineIn(lang)) {
     pieces.push({
       source: 'timeline',
@@ -86,14 +82,14 @@ export async function piecesIn(lang: Lang): Promise<Piece[]> {
   }
   for (const project of await projectsIn(lang)) {
     const { name, date, status, tags, code, demo, writeup } = project.data;
-    const links = [code, demo, writeup].filter((link) => link !== undefined);
+    const links = [code, demo, writeup].filter(Boolean);
     pieces.push({
       source: 'projects',
       lang,
       text: lines(
         `${w.project}: ${name}`,
         `${w.date}: ${date}`,
-        status !== undefined && `${w.status}: ${status}`,
+        status && `${w.status}: ${status}`,
         tags.length > 0 && `${w.with}: ${tags.join(', ')}`,
         plain(project.body ?? ''),
         links.length > 0 && `${w.links}: ${links.join(', ')}`,
@@ -106,7 +102,7 @@ export async function piecesIn(lang: Lang): Promise<Piece[]> {
     text: lines(
       w.profile,
       `${w.role}: ${profile.role}`,
-      `${w.age}: ${String(ageOn(facts.born, dayIn(facts.timeZone)))} ${w.years}`,
+      `${w.age}: ${ageOn(facts.born, dayIn(facts.timeZone))} ${w.years}`,
       `${w.place}: ${facts.place[lang]}`,
       `${w.email}: ${profile.email}`,
       `LinkedIn: ${profile.linkedin} (${profiles.linkedin.headline})`,

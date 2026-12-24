@@ -28,7 +28,7 @@ import { Redis } from '@upstash/redis';
 import OpenAI from 'openai';
 import { profile } from '../../data/content';
 import type { Lang } from '../../i18n/ui';
-import { limits, writeEvent, type ChatEvent, type Source } from '../../utils/chat';
+import { limits, writeEvent, type ChatEvent } from '../../utils/chat';
 import { piecesIn, type Piece } from '../../utils/corpus';
 
 export const prerender = false;
@@ -54,13 +54,13 @@ const body = z.strictObject({
     .refine((messages) => messages.at(-1)?.role === 'user', 'the last message is the question'),
 });
 
-const openai = OPENAI_API_KEY === undefined ? null : new OpenAI({ apiKey: OPENAI_API_KEY });
+const openai = OPENAI_API_KEY ? new OpenAI({ apiKey: OPENAI_API_KEY }) : null;
 
 /* ---------------------------------------------------------------- the limit on questions */
 
 const url = KV_REST_API_URL ?? UPSTASH_REDIS_REST_URL;
 const token = KV_REST_API_TOKEN ?? UPSTASH_REDIS_REST_TOKEN;
-const redis = url !== undefined && token !== undefined ? new Redis({ url, token }) : null;
+const redis = url && token ? new Redis({ url, token }) : null;
 const perVisitor = redis
   ? new Ratelimit({ redis, prefix: 'bot:visitor', limiter: Ratelimit.slidingWindow(VISITOR.questions, VISITOR.window) })
   : null;
@@ -68,13 +68,13 @@ const perDay = redis
   ? new Ratelimit({ redis, prefix: 'bot:everyone', limiter: Ratelimit.fixedWindow(EVERYONE.questions, EVERYONE.window) })
   : null;
 
-const hash = async (text: string): Promise<string> => {
+const hash = async (text: string) => {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`bot:${text}`));
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
 };
 
 /** Whether this visitor may ask now. Without Upstash, only while developing: in production, no limit, no answers */
-const allowed = async (address: string): Promise<boolean> => {
+const allowed = async (address: string) => {
   if (!perVisitor || !perDay) return import.meta.env.DEV;
   const visitor = await perVisitor.limit(await hash(address));
   if (!visitor.success) return false;
@@ -83,26 +83,22 @@ const allowed = async (address: string): Promise<boolean> => {
 
 /* ---------------------------------------------------------------- finding what a question is about */
 
-interface Found extends Piece {
-  readonly embedding: readonly number[];
-}
+let index: Promise<(Piece & { embedding: number[] })[]> | null = null;
 
-let index: Promise<readonly Found[]> | null = null;
-
-const embed = async (client: OpenAI, texts: readonly string[]): Promise<number[][]> => {
-  const { data } = await client.embeddings.create({ model: EMBEDDINGS, input: [...texts] });
+const embed = async (client: OpenAI, texts: string[]) => {
+  const { data } = await client.embeddings.create({ model: EMBEDDINGS, input: texts });
   return data.sort((a, b) => a.index - b.index).map(({ embedding }) => embedding);
 };
 
 /** Every piece of the portfolio, in both languages, with its embedding: worked out once */
-const pieces = (client: OpenAI): Promise<readonly Found[]> => {
+const pieces = (client: OpenAI) => {
   index ??= (async () => {
     const all = [...(await piecesIn('es')), ...(await piecesIn('en'))];
     const embeddings = await embed(
       client,
       all.map(({ text }) => text),
     );
-    return all.map((piece, i) => ({ ...piece, embedding: embeddings[i] ?? [] }));
+    return all.map((piece, i) => ({ ...piece, embedding: embeddings[i] }));
   })().catch((error: unknown) => {
     // Not kept when it fails: the next question tries again
     index = null;
@@ -111,26 +107,15 @@ const pieces = (client: OpenAI): Promise<readonly Found[]> => {
   return index;
 };
 
-const cosine = (a: readonly number[], b: readonly number[]): number => {
-  let dot = 0;
-  let aa = 0;
-  let bb = 0;
-  for (let i = 0; i < a.length; i++) {
-    const x = a[i] ?? 0;
-    const y = b[i] ?? 0;
-    dot += x * y;
-    aa += x * x;
-    bb += y * y;
-  }
-  return dot / (Math.sqrt(aa * bb) || 1);
-};
+/** How alike two embeddings are: their cosine, which is their dot product, as OpenAI's are of length 1 */
+const likeness = (a: number[], b: number[]) => a.reduce((sum, x, i) => sum + x * b[i], 0);
 
 /** The pieces in the page's language nearest the question; how to reach Alexis always among them */
-const nearest = async (client: OpenAI, lang: Lang, question: string): Promise<readonly Piece[]> => {
-  const [all, [query = []]] = await Promise.all([pieces(client), embed(client, [question])]);
+const nearest = async (client: OpenAI, lang: Lang, question: string) => {
+  const [all, [query]] = await Promise.all([pieces(client), embed(client, [question])]);
   const inLang = all.filter((piece) => piece.lang === lang);
   const ranked = inLang
-    .map((piece) => ({ piece, score: cosine(piece.embedding, query) }))
+    .map((piece) => ({ piece, score: likeness(piece.embedding, query) }))
     .sort((a, b) => b.score - a.score)
     .slice(0, NEAREST)
     .map(({ piece }) => piece);
@@ -140,7 +125,7 @@ const nearest = async (client: OpenAI, lang: Lang, question: string): Promise<re
 
 /* ---------------------------------------------------------------- the answer */
 
-const instructions = (lang: Lang, context: readonly Piece[]): string => `You are the assistant on the portfolio website of Alexis Reillo, a Product Engineer. You answer visitors' questions about Alexis: who he is, his experience, his skills and stack, his projects, and how to get in touch.
+const instructions = (lang: Lang, context: Piece[]) => `You are the assistant on the portfolio website of Alexis Reillo, a Product Engineer. You answer visitors' questions about Alexis: who he is, his experience, his skills and stack, his projects, and how to get in touch.
 
 Rules:
 - Talk about Alexis in the third person (he/him). You are his site's assistant, never Alexis himself.
@@ -154,7 +139,7 @@ Rules:
 ${context.map(({ text }) => text).join('\n\n---\n\n')}
 </context>`;
 
-const failed = (code: 'limit' | 'failed', status: number): Response =>
+const failed = (code: 'limit' | 'failed', status: number) =>
   new Response(writeEvent({ type: 'error', code }), { status, headers: { 'content-type': 'text/event-stream' } });
 
 export const POST: APIRoute = async ({ request, clientAddress }) => {
@@ -169,14 +154,12 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
   const questions = messages.filter((message) => message.role === 'user').slice(-2);
   const encoder = new TextEncoder();
 
-  const stream = new ReadableStream<Uint8Array>({
+  const stream = new ReadableStream({
     async start(controller) {
-      const send = (event: ChatEvent): void => {
-        controller.enqueue(encoder.encode(writeEvent(event)));
-      };
+      const send = (event: ChatEvent) => controller.enqueue(encoder.encode(writeEvent(event)));
       try {
         const context = await nearest(client, lang, questions.map(({ content }) => content).join('\n'));
-        const sources = [...new Set<Source>(context.map(({ source }) => source))];
+        const sources = [...new Set(context.map(({ source }) => source))];
         const answer = await client.responses.create(
           {
             model: OPENAI_MODEL,
@@ -198,8 +181,7 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
             throw new Error('the answer failed');
           }
         }
-        if (wrote) send({ type: 'sources', sources });
-        send(wrote ? { type: 'done' } : { type: 'error', code: 'failed' });
+        send(wrote ? { type: 'sources', sources } : { type: 'error', code: 'failed' });
       } catch {
         // The visitor stopped it, or something went wrong: either way, nothing more to send
         if (!request.signal.aborted) send({ type: 'error', code: 'failed' });

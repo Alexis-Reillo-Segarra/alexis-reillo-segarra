@@ -123,19 +123,10 @@ svg {
 
 /* Typed in, a character at a time (utils/motion.ts sets how many, and when) */
 [data-type] {
-  animation: type calc(var(--n) * 26ms + 120ms) steps(var(--n), end) var(--d) both;
+  animation: sweep calc(var(--n) * 26ms + 120ms) steps(var(--n), end) var(--d) both;
 }
 
-@keyframes type {
-  from {
-    clip-path: inset(0 100% 0 0);
-  }
-  to {
-    clip-path: inset(0);
-  }
-}
-
-/* Uncovered from the left, a block at a time */
+/* Uncovered from the left */
 @keyframes sweep {
   from {
     clip-path: inset(0 100% 0 0);

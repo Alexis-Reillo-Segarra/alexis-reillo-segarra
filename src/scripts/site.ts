@@ -1,32 +1,22 @@
 /*
- * What every page does (layouts/Base.astro). Each part is optional: what a page lacks is skipped, and what
- * moves stays still for anyone who asks for less motion.
+ * What every page does (layouts/Base.astro). What moves stays still for anyone who asks for less motion.
  */
 import { facts } from '../data/content';
-import { ageOn, dayIn, isBirthday, parseDay } from '../utils/age';
+import { ageOn, dayIn, isBirthday } from '../utils/age';
 
-type Kind<T extends Element> = abstract new () => T;
-
-const one = <T extends Element>(selector: string, kind: Kind<T>, root: ParentNode = document): T | null => {
-  const found = root.querySelector(selector);
-  return found instanceof kind ? found : null;
-};
-
-const all = <T extends Element>(selector: string, kind: Kind<T>, root: ParentNode = document): T[] =>
-  Array.from(root.querySelectorAll(selector)).filter((found): found is T => found instanceof kind);
+const one = <T extends HTMLElement>(selector: string, root: ParentNode = document) => root.querySelector<T>(selector)!;
+const all = <T extends HTMLElement>(selector: string, root: ParentNode = document) => [...root.querySelectorAll<T>(selector)];
 
 const root = document.documentElement;
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const fine = matchMedia('(pointer: fine)').matches;
-const sections = all('[data-section]', HTMLElement);
+const sections = all('[data-section]');
 
-const go = (section: HTMLElement) => {
-  section.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
-};
+const go = (section: HTMLElement) => section.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
 
 /* ---------------------------------------------------------------- where you are */
 
-const links = all('[data-nav] a', HTMLAnchorElement);
+const links = all<HTMLAnchorElement>('[data-nav] a');
 const here = new IntersectionObserver(
   (entries) => {
     for (const entry of entries) {
@@ -41,33 +31,34 @@ const here = new IntersectionObserver(
 );
 for (const section of sections) here.observe(section);
 // Before any section reaches that band (the top of the page, on a short screen), it's the first one
-links.at(0)?.setAttribute('aria-current', 'true');
+links[0].setAttribute('aria-current', 'true');
 
 /* ---------------------------------------------------------------- the time in Alicante */
 
 // Always Alicante's, wherever it's read from, and changing as the minute does; its colon blinks
 // (components/Aside.astro)
-const clock = one('[data-clock]', HTMLElement);
-if (clock) {
-  const locale = root.lang === 'en' ? 'en-US' : 'es-ES';
-  const format = new Intl.DateTimeFormat(locale, { timeZone: facts.timeZone, hour: '2-digit', minute: '2-digit' });
-  const colon = document.createElement('span');
-  colon.className = 'colon';
-  colon.textContent = ':';
-  let next = 0;
-  const tick = () => {
-    const now = new Date();
-    const [hour = '', minute = ''] = format.format(now).split(':');
-    clock.replaceChildren(hour, colon, minute);
-    clearTimeout(next);
-    next = window.setTimeout(tick, 60_000 - (now.getTime() % 60_000));
-  };
-  tick();
-  // A tab left in the background may have had its timers held back: right again as it's looked at
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) tick();
-  });
-}
+const clock = one('[data-clock]');
+const format = new Intl.DateTimeFormat(root.lang === 'en' ? 'en-US' : 'es-ES', {
+  timeZone: facts.timeZone,
+  hour: '2-digit',
+  minute: '2-digit',
+});
+const colon = document.createElement('span');
+colon.className = 'colon';
+colon.textContent = ':';
+let next = 0;
+const tick = () => {
+  const now = new Date();
+  const [hour, minute] = format.format(now).split(':');
+  clock.replaceChildren(hour, colon, minute);
+  clearTimeout(next);
+  next = window.setTimeout(tick, 60_000 - (now.getTime() % 60_000));
+};
+tick();
+// A tab left in the background may have had its timers held back: right again as it's looked at
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) tick();
+});
 
 /* ---------------------------------------------------------------- your age, and your birthday */
 
@@ -79,7 +70,7 @@ const LANDS = 500;
 // The age shown as it was the day before, each figure that changes on a reel with the new one above the
 // old: the reel drops a figure, the new one pushing the old one out below (styles/global.css). Read out,
 // it's the new age
-const turnOver = (field: HTMLElement, from: number, to: number): HTMLElement => {
+const turnOver = (field: HTMLElement, from: number, to: number) => {
   const width = Math.max(String(from).length, String(to).length);
   const before = String(from).padStart(width);
   const after = String(to).padStart(width);
@@ -89,8 +80,8 @@ const turnOver = (field: HTMLElement, from: number, to: number): HTMLElement => 
   const seen = document.createElement('span');
   seen.setAttribute('aria-hidden', 'true');
   for (let i = 0; i < width; i++) {
-    const was = before.charAt(i);
-    const now = after.charAt(i);
+    const was = before[i];
+    const now = after[i];
     if (was === now) {
       seen.append(now);
       continue;
@@ -108,62 +99,51 @@ const turnOver = (field: HTMLElement, from: number, to: number): HTMLElement => 
     seen.append(figure);
   }
   field.replaceChildren(said, seen);
-  setTimeout(
-    () => {
-      field.classList.add('is-turning');
-    },
-    Math.max(0, TURN_AT - performance.now()),
-  );
+  setTimeout(() => field.classList.add('is-turning'), Math.max(0, TURN_AT - performance.now()));
   return seen;
 };
 
-const ageField = one('[data-age]', HTMLElement);
-if (ageField) {
-  let day = dayIn(facts.timeZone);
-  // While `npm run dev` only: any day, to see how it looks (?fecha=2027-05-15)
-  if (import.meta.env.DEV) day = parseDay(new URLSearchParams(location.search).get('fecha') ?? '') ?? day;
-  const age = ageOn(facts.born, day);
-  if (isBirthday(facts.born, day) && !still) {
-    const figures = turnOver(ageField, age - 1, age);
-    // Confetti and balloons as the new figure lands, out of the age itself (scripts/party.ts: asked for
-    // now, so it's there by then, and only on the day)
-    const party = import('./party');
-    setTimeout(
-      () => {
-        const box = figures.getBoundingClientRect();
-        void party.then(({ celebrate }) => {
-          celebrate({ x: box.left + box.width / 2, y: box.top + box.height / 2 });
-        });
-      },
-      Math.max(0, TURN_AT + LANDS - performance.now()),
-    );
-  } else ageField.textContent = String(age);
-}
+const ageField = one('[data-age]');
+// While `npm run dev` only: any day, to see how it looks (?fecha=2027-05-15)
+const fecha = import.meta.env.DEV && new URLSearchParams(location.search).get('fecha');
+const day = dayIn(facts.timeZone, fecha ? new Date(fecha) : undefined);
+const age = ageOn(facts.born, day);
+if (isBirthday(facts.born, day) && !still) {
+  const figures = turnOver(ageField, age - 1, age);
+  // Confetti and balloons as the new figure lands, out of the age itself (scripts/party.ts: asked for
+  // now, so it's there by then, and only on the day)
+  const party = import('./party');
+  setTimeout(
+    async () => {
+      const box = figures.getBoundingClientRect();
+      (await party).celebrate({ x: box.left + box.width / 2, y: box.top + box.height / 2 });
+    },
+    Math.max(0, TURN_AT + LANDS - performance.now()),
+  );
+} else ageField.textContent = String(age);
 
 /* ---------------------------------------------------------------- light and dark */
-
-type Theme = 'light' | 'dark';
 
 const WAVE = 1400; // ms the other theme takes to cross the page
 
 // Dark, whatever the system's theme, until the button says otherwise
-const themeNow = (): Theme => (root.dataset.theme === 'light' ? 'light' : 'dark');
+const themeNow = () => root.dataset.theme ?? 'dark';
 
 // The other theme comes in as a wave from the button it was asked for with (from the middle of the
 // screen if that's out of sight): the page as it's going to be, uncovered over the page as it was through
-// a soft-edged circle that widens until it covers it all (styles/demo.css). At once where the browser
+// a soft-edged circle that widens until it covers it all (styles/global.css). At once where the browser
 // can't, or less motion is asked for
-const switchTheme = (from: Element | null) => {
-  const next: Theme = themeNow() === 'light' ? 'dark' : 'light';
+const switchTheme = (from: Element) => {
+  const next = themeNow() === 'light' ? 'dark' : 'light';
   const apply = () => {
     root.dataset.theme = next;
   };
-  if (still || typeof document.startViewTransition !== 'function') {
+  if (still || !document.startViewTransition) {
     apply();
     return;
   }
-  const box = from?.getBoundingClientRect();
-  const seen = box !== undefined && box.width > 0 && box.bottom > 0 && box.top < innerHeight && box.right > 0 && box.left < innerWidth;
+  const box = from.getBoundingClientRect();
+  const seen = box.width > 0 && box.bottom > 0 && box.top < innerHeight && box.right > 0 && box.left < innerWidth;
   const x = seen ? box.left + box.width / 2 : innerWidth / 2;
   const y = seen ? box.top + box.height / 2 : innerHeight / 2;
   // Wide enough that the solid middle of the circle (60% of it) reaches the furthest corner
@@ -178,8 +158,8 @@ const switchTheme = (from: Element | null) => {
     () => {
       root.animate(
         {
-          maskSize: ['0px 0px', `${String(size)}px ${String(size)}px`],
-          maskPosition: [`${String(x)}px ${String(y)}px`, `${String(x - size / 2)}px ${String(y - size / 2)}px`],
+          maskSize: ['0px 0px', `${size}px ${size}px`],
+          maskPosition: [`${x}px ${y}px`, `${x - size / 2}px ${y - size / 2}px`],
         },
         { duration: WAVE, easing: 'cubic-bezier(0.4, 0, 0.25, 1)', fill: 'both', pseudoElement: '::view-transition-new(root)' },
       );
@@ -190,10 +170,8 @@ const switchTheme = (from: Element | null) => {
   );
 };
 
-const themeButton = one('[data-theme-toggle]', HTMLButtonElement);
-themeButton?.addEventListener('click', () => {
-  switchTheme(themeButton);
-});
+const themeButton = one('[data-theme-toggle]');
+themeButton.addEventListener('click', () => switchTheme(themeButton));
 
 /* ---------------------------------------------------------------- copying the email */
 
@@ -211,10 +189,8 @@ const copy = (text: string, button?: HTMLElement) => {
     },
   );
 };
-for (const button of all('[data-copy]', HTMLButtonElement)) {
-  button.addEventListener('click', () => {
-    copy(button.dataset.copy ?? '', button);
-  });
+for (const button of all('[data-copy]')) {
+  button.addEventListener('click', () => copy(button.dataset.copy!, button));
 }
 
 /* ---------------------------------------------------------------- the cursor: a dot, and nothing else */
@@ -234,7 +210,7 @@ if (fine) {
   let frame = 0;
   const place = () => {
     frame = 0;
-    cursor.style.transform = `translate3d(${String(x)}px, ${String(y)}px, 0)`;
+    cursor.style.transform = `translate3d(${x}px, ${y}px, 0)`;
   };
   // Out of sight until the pointer first moves, rather than in the corner
   place();
@@ -255,12 +231,12 @@ if (fine) {
 /* ---------------------------------------------------------------- magnetic links */
 
 if (fine && !still) {
-  for (const link of all('[data-magnetic]', HTMLElement)) {
+  for (const link of all('[data-magnetic]')) {
     link.addEventListener('pointermove', (event) => {
       const box = link.getBoundingClientRect();
       const dx = event.clientX - (box.left + box.width / 2);
       const dy = event.clientY - (box.top + box.height / 2);
-      link.style.transform = `translate(${String(dx * 0.18)}px, ${String(dy * 0.3)}px)`;
+      link.style.transform = `translate(${dx * 0.18}px, ${dy * 0.3}px)`;
     });
     link.addEventListener('pointerleave', () => {
       link.style.transform = '';
@@ -270,86 +246,81 @@ if (fine && !still) {
 
 /* ---------------------------------------------------------------- Ctrl+K */
 
-const palette = one('[data-palette]', HTMLDialogElement);
-const search = palette ? one('input', HTMLInputElement, palette) : null;
-if (palette && search) {
-  const commands = all('[data-command]', HTMLButtonElement, palette);
-  let active = 0;
-  const visible = () => commands.filter((command) => !command.hidden);
-  const mark = () => {
-    visible().forEach((command, i) => command.classList.toggle('is-active', i === active));
-  };
-  const filter = () => {
-    const query = search.value.trim().toLowerCase();
-    for (const command of commands) command.hidden = !command.textContent.toLowerCase().includes(query);
-    active = 0;
-    mark();
-  };
-  const run = (command: HTMLButtonElement) => {
-    const [kind = '', value = ''] = (command.dataset.command ?? '').split('|');
-    palette.close();
-    if (kind === 'go') {
-      const section = sections.find((s) => s.id === value);
-      if (section) go(section);
-    } else if (kind === 'copy') copy(value);
-    else if (kind === 'open') open(value, '_blank', 'noopener');
-    else if (kind === 'link') location.assign(value);
-    else if (kind === 'theme') switchTheme(themeButton);
-  };
-  const show = () => {
-    search.value = '';
-    filter();
-    palette.showModal();
-    // Open, it's drawn over everything else on the page: the dot goes in with it, so it still shows
-    if (dot) palette.append(dot);
-    search.focus();
-  };
-  palette.addEventListener('close', () => {
-    if (dot) document.body.append(dot);
-  });
-  search.addEventListener('input', filter);
-  search.addEventListener('keydown', (event) => {
-    const list = visible();
-    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-      event.preventDefault();
-      const step = event.key === 'ArrowDown' ? 1 : -1;
-      active = (active + step + list.length) % Math.max(1, list.length);
-      mark();
-    } else if (event.key === 'Enter') {
-      const chosen = list[active];
-      if (chosen) run(chosen);
-    }
-  });
-  for (const command of commands) {
-    command.addEventListener('click', () => {
-      run(command);
-    });
-  }
-  // A click on the dimmed page around it closes it
-  palette.addEventListener('click', (event) => {
-    if (event.target === palette) palette.close();
-  });
-  for (const button of all('[data-palette-open]', HTMLButtonElement)) {
-    button.addEventListener('click', show);
-    // The keys as this keyboard has them, in what it shows and in what it's called (the name has to say
-    // what's written on it, for anyone who works it by voice)
-    const keys = navigator.userAgent.includes('Mac') ? '⌘K' : 'Ctrl K';
-    button.textContent = keys;
-    button.setAttribute('aria-label', `${button.dataset.label ?? ''} (${keys})`);
-  }
-
-  addEventListener('keydown', (event) => {
-    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
-      event.preventDefault();
-      if (palette.open) palette.close();
-      else show();
-      return;
-    }
-    // 1 to 4 jump to the sections, unless something is being typed
-    if (palette.open || event.metaKey || event.ctrlKey || event.altKey) return;
-    if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
-    const n = Number(event.key);
-    const section = Number.isInteger(n) && n >= 1 ? sections[n - 1] : undefined;
+const palette = one<HTMLDialogElement>('[data-palette]');
+const search = one<HTMLInputElement>('input', palette);
+const commands = all('[data-command]', palette);
+let active = 0;
+const visible = () => commands.filter((command) => !command.hidden);
+const mark = () => {
+  visible().forEach((command, i) => command.classList.toggle('is-active', i === active));
+};
+const filter = () => {
+  const query = search.value.trim().toLowerCase();
+  for (const command of commands) command.hidden = !command.textContent.toLowerCase().includes(query);
+  active = 0;
+  mark();
+};
+const run = (command: HTMLElement) => {
+  const [kind, value] = command.dataset.command!.split('|');
+  palette.close();
+  if (kind === 'go') {
+    const section = sections.find((s) => s.id === value);
     if (section) go(section);
-  });
+  } else if (kind === 'copy') copy(value);
+  else if (kind === 'open') open(value, '_blank', 'noopener');
+  else if (kind === 'link') location.assign(value);
+  else if (kind === 'theme') switchTheme(themeButton);
+};
+const show = () => {
+  search.value = '';
+  filter();
+  palette.showModal();
+  // Open, it's drawn over everything else on the page: the dot goes in with it, so it still shows
+  if (dot) palette.append(dot);
+  search.focus();
+};
+palette.addEventListener('close', () => {
+  if (dot) document.body.append(dot);
+});
+search.addEventListener('input', filter);
+search.addEventListener('keydown', (event) => {
+  const list = visible();
+  if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    event.preventDefault();
+    const step = event.key === 'ArrowDown' ? 1 : -1;
+    active = (active + step + list.length) % Math.max(1, list.length);
+    mark();
+  } else if (event.key === 'Enter') {
+    const chosen = list[active];
+    if (chosen) run(chosen);
+  }
+});
+for (const command of commands) {
+  command.addEventListener('click', () => run(command));
 }
+// A click on the dimmed page around it closes it
+palette.addEventListener('click', (event) => {
+  if (event.target === palette) palette.close();
+});
+for (const button of all('[data-palette-open]')) {
+  button.addEventListener('click', show);
+  // The keys as this keyboard has them, in what it shows and in what it's called (the name has to say
+  // what's written on it, for anyone who works it by voice)
+  const keys = navigator.userAgent.includes('Mac') ? '⌘K' : 'Ctrl K';
+  button.textContent = keys;
+  button.setAttribute('aria-label', `${button.dataset.label} (${keys})`);
+}
+
+addEventListener('keydown', (event) => {
+  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+    event.preventDefault();
+    if (palette.open) palette.close();
+    else show();
+    return;
+  }
+  // 1 to 4 jump to the sections, unless something is being typed
+  if (palette.open || event.metaKey || event.ctrlKey || event.altKey) return;
+  if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
+  const section = sections[Number(event.key) - 1];
+  if (section) go(section);
+});
