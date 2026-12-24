@@ -1,6 +1,7 @@
 /*
  * What every page shares: its colours, dark unless the visitor asks for the light ones, and a faint grain
- * over them; one sans-serif family for everything; the way things come in as a page loads; the cursor; and
+ * over them; one monospaced family for everything, plain beside the
+ * handwritten name; the way things come in as a page loads; the cursor; and
  * the wave one theme crosses the page in to replace the other. Each part of a page keeps its own look in
  * its component.
  */
@@ -13,8 +14,8 @@
   --hover: rgb(255 255 255 / 0.04);
   --accent: #ff6a3d;
   --grain: 0.035;
-  /* Geist, self-hosted (layouts/Base.astro): no visitor's address goes to a font service */
-  --font: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+  /* Geist Mono, self-hosted (layouts/Base.astro): no visitor's address goes to a font service */
+  --font: 'Geist Mono Variable', ui-monospace, monospace;
   color-scheme: dark;
 }
 
