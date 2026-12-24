@@ -16,8 +16,6 @@ export const facts = {
   /** Your birthday: the age shown is worked out from it, on the day it is in `timeZone`, so it goes up by
    * itself (utils/age.ts); on the day, it turns over as the page opens */
   born: { year: 2003, month: 5, day: 15 },
-  /** The clock's label */
-  city: 'Alicante',
   /** Where you live, as each reader places it */
   place: { es: 'Alicante', en: 'Alicante, Spain' },
   /** Where you live: the clock's time, and the day your birthday is */

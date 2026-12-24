@@ -22,35 +22,35 @@ const { photo, stack } = story.data;
     <Image
       src={photo.src}
       alt={photo.alt}
-      widths={[300, 512]}
-      sizes="(max-width: 64rem) 22rem, 300px"
+      widths={[176, 352, 528]}
+      sizes="11rem"
       loading="eager"
       fetchpriority="high"
     />
   </figure>
   <div class="prose">
     <Content />
-    <div class="stack">
-      <h3>Stack</h3>
-      <dl>
-        {
-          stack.map(({ group, items }) => (
-            <div>
-              <dt>{group}</dt>
-              <dd>{items.join(' · ')}</dd>
-            </div>
-          ))
-        }
-      </dl>
-    </div>
+  </div>
+  <div class="stack">
+    <h3>Stack</h3>
+    <dl>
+      {
+        stack.map(({ group, items }) => (
+          <div>
+            <dt>{group}</dt>
+            <dd>{items.join(' · ')}</dd>
+          </div>
+        ))
+      }
+    </dl>
   </div>
 </div>
 
 <style>
   .story {
     display: grid;
-    grid-template-columns: minmax(180px, 300px) 1fr;
-    gap: clamp(1.5rem, 4vw, 3.5rem);
+    grid-template-columns: 11rem 1fr;
+    gap: 3.5rem 1.5rem;
     align-items: start;
   }
 
@@ -59,6 +59,7 @@ const { photo, stack } = story.data;
     margin: 0;
     aspect-ratio: 1;
     overflow: hidden;
+    border-radius: 10px;
     animation: frame 1s cubic-bezier(0.6, 0, 0.2, 1) 0.5s both;
   }
 
@@ -67,20 +68,31 @@ const { photo, stack } = story.data;
     width: 100%;
     height: 100%;
     object-fit: cover;
+    /* In the page's own greys; its colours come back under the pointer */
+    filter: grayscale(1) brightness(0.8);
+    transition: filter 0.5s;
+  }
+
+  .photo:hover img {
+    filter: none;
   }
 
   /* The first paragraph in ink, the rest quieter; each uncovered from the left in turn */
   .prose :global(p) {
-    margin: 0 0 1.25rem;
-    max-width: 38rem;
-    font-size: clamp(1.05rem, 1.35vw, 1.25rem);
-    line-height: 1.6;
+    margin: 0 0 1.1rem;
+    font-size: 0.9rem;
+    line-height: 1.75;
+    text-wrap: pretty;
     color: var(--muted);
     animation: sweep 0.9s cubic-bezier(0.6, 0, 0.2, 1) 1.3s both;
   }
 
   .prose :global(p:first-child) {
     color: var(--ink);
+    font-size: 1.25rem;
+    line-height: 1.4;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
     animation-delay: 0.85s;
   }
 
@@ -92,31 +104,18 @@ const { photo, stack } = story.data;
     animation-delay: 1.15s;
   }
 
-  /* A word marked as with a highlighter pen (<mark> in the Markdown): the stroke drawn across it once the
-     whole page has come in, the name written and all, translucent so the word reads through it in either
-     theme */
+  /* A word marked (<mark> in the Markdown): a fine line in the accent colour, drawn under it once the whole
+     page has come in, the name written and all */
   .prose :global(mark) {
-    --marker: color-mix(in srgb, var(--accent) 55%, transparent);
     color: inherit;
-    padding: 0 0.12em;
-    margin: 0 -0.04em;
-    border-radius: 0.35em 0.2em 0.3em 0.15em;
-    background: linear-gradient(
-        100deg,
-        transparent 0.06em,
-        var(--marker) 0.18em,
-        var(--marker) calc(100% - 0.22em),
-        transparent calc(100% - 0.06em)
-      )
-      no-repeat left 62% / 0% 74%;
-    -webkit-box-decoration-break: clone;
-    box-decoration-break: clone;
+    padding-bottom: 0.08em;
+    background: linear-gradient(var(--accent), var(--accent)) no-repeat left bottom / 0% 2px;
     animation: highlight 0.8s cubic-bezier(0.55, 0, 0.3, 1) 2.7s forwards;
   }
 
   @keyframes highlight {
     to {
-      background-size: 100% 74%;
+      background-size: 100% 2px;
     }
   }
 
@@ -130,43 +129,40 @@ const { photo, stack } = story.data;
     color: var(--accent);
   }
 
-  /* What you work with, under the story: a row a group, ruled like the facts beside the name */
+  .prose :global(p:last-child) {
+    margin-bottom: 0;
+  }
+
+  /* What you work with, under the story: a row a group, in the columns of the rest of the page */
   .stack {
-    max-width: 38rem;
-    margin-top: 2.25rem;
+    grid-column: 1 / -1;
     animation: sweep 0.9s cubic-bezier(0.6, 0, 0.2, 1) 1.45s both;
   }
 
   .stack h3 {
-    margin: 0 0 0.75rem;
-    font-size: 0.78rem;
+    margin: 0 0 1.25rem;
+    font-size: 0.8rem;
     font-weight: 400;
     color: var(--muted);
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
   }
 
   .stack dl {
     margin: 0;
-    font-size: 0.9rem;
+    display: grid;
+    gap: 0.6rem;
+    font-size: 0.85rem;
   }
 
   .stack dl div {
     display: grid;
-    grid-template-columns: 9rem 1fr;
-    gap: 1rem;
-    padding: 0.55rem 0;
-    border-top: 1px solid var(--line);
-  }
-
-  .stack dl div:last-child {
-    border-bottom: 1px solid var(--line);
+    grid-template-columns: 11rem 1fr;
+    gap: 1.5rem;
   }
 
   .stack dt {
     color: var(--muted);
-    font-size: 0.78rem;
-    align-self: center;
+    font-size: 0.8rem;
+    line-height: 1.6;
   }
 
   .stack dd {
@@ -176,15 +172,16 @@ const { photo, stack } = story.data;
   @media (max-width: 64rem) {
     .story {
       grid-template-columns: 1fr;
+      gap: 2rem;
     }
 
     .stack dl div {
-      grid-template-columns: 1fr;
-      gap: 0.2rem;
+      grid-template-columns: 7.5rem 1fr;
+      gap: 1rem;
     }
 
     .photo {
-      max-width: 22rem;
+      width: 7rem;
     }
   }
 
@@ -197,7 +194,7 @@ const { photo, stack } = story.data;
 
     .prose :global(mark) {
       animation: none;
-      background-size: 100% 74%;
+      background-size: 100% 2px;
     }
   }
 </style>

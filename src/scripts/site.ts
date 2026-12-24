@@ -35,17 +35,30 @@ links[0].setAttribute('aria-current', 'true');
 
 /* ---------------------------------------------------------------- the time in Alicante */
 
+// Always Alicante's, wherever it's read from, and changing as the minute does; its colon blinks
+// (components/Aside.astro)
 const clock = one('[data-clock]');
 const format = new Intl.DateTimeFormat(root.lang === 'en' ? 'en-US' : 'es-ES', {
   timeZone: facts.timeZone,
   hour: '2-digit',
   minute: '2-digit',
 });
+const colon = document.createElement('span');
+colon.className = 'colon';
+colon.textContent = ':';
+let next = 0;
 const tick = () => {
-  clock.textContent = format.format(new Date());
+  const now = new Date();
+  const [hour, minute] = format.format(now).split(':');
+  clock.replaceChildren(hour, colon, minute);
+  clearTimeout(next);
+  next = window.setTimeout(tick, 60_000 - (now.getTime() % 60_000));
 };
 tick();
-setInterval(tick, 15_000);
+// A tab left in the background may have had its timers held back: right again as it's looked at
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) tick();
+});
 
 /* ---------------------------------------------------------------- your age, and your birthday */
 
@@ -113,7 +126,8 @@ if (isBirthday(facts.born, day) && !still) {
 
 const WAVE = 1400; // ms the other theme takes to cross the page
 
-const themeNow = () => root.dataset.theme ?? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+// Dark, whatever the system's theme, until the button says otherwise
+const themeNow = () => root.dataset.theme ?? 'dark';
 
 // The other theme comes in as a wave from the button it was asked for with (from the middle of the
 // screen if that's out of sight): the page as it's going to be, uncovered over the page as it was through
@@ -226,52 +240,6 @@ if (fine && !still) {
     });
     link.addEventListener('pointerleave', () => {
       link.style.transform = '';
-    });
-  }
-}
-
-/* ---------------------------------------------------------------- a project's preview, by the cursor */
-
-// Not on the privacy notice
-const preview = document.querySelector<HTMLElement>('[data-preview]');
-if (preview && fine) {
-  const label = one('[data-preview-label]', preview);
-  const at = { x: 0, y: 0 };
-  const shown = { x: 0, y: 0 };
-  let frame = 0;
-  // The project's picture, if it has one; its name in the empty frame if not
-  const pictures = all('[data-preview-image]', preview);
-  const picture = (name: string) => {
-    let found = false;
-    for (const image of pictures) {
-      image.hidden = image.dataset.previewImage !== name;
-      found ||= !image.hidden;
-    }
-    label.hidden = found;
-    label.textContent = name;
-  };
-  const follow = () => {
-    shown.x += (at.x - shown.x) * (still ? 1 : 0.18);
-    shown.y += (at.y - shown.y) * (still ? 1 : 0.18);
-    preview.style.transform = `translate3d(${shown.x + 24}px, ${shown.y - 90}px, 0)`;
-    frame = requestAnimationFrame(follow);
-  };
-  for (const row of all('[data-project]')) {
-    row.addEventListener('pointerenter', (event) => {
-      at.x = shown.x = event.clientX;
-      at.y = shown.y = event.clientY;
-      picture(row.dataset.project!);
-      preview.classList.add('is-shown');
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(follow);
-    });
-    row.addEventListener('pointermove', (event) => {
-      at.x = event.clientX;
-      at.y = event.clientY;
-    });
-    row.addEventListener('pointerleave', () => {
-      preview.classList.remove('is-shown');
-      cancelAnimationFrame(frame);
     });
   }
 }

@@ -453,12 +453,6 @@ const t = useTranslations(lang);
     mix-blend-mode: screen;
   }
 
-  @media (prefers-color-scheme: light) {
-    :global(:root:not([data-theme='dark'])) .avatar {
-      mix-blend-mode: multiply;
-    }
-  }
-
   :global(:root[data-theme='light']) .avatar {
     mix-blend-mode: multiply;
   }
