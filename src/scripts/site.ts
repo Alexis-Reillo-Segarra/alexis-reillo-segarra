@@ -45,15 +45,28 @@ links.at(0)?.setAttribute('aria-current', 'true');
 
 /* ---------------------------------------------------------------- the time in Alicante */
 
+// Always Alicante's, wherever it's read from, and changing as the minute does; its colon blinks
+// (components/Aside.astro)
 const clock = one('[data-clock]', HTMLElement);
 if (clock) {
   const locale = root.lang === 'en' ? 'en-US' : 'es-ES';
   const format = new Intl.DateTimeFormat(locale, { timeZone: facts.timeZone, hour: '2-digit', minute: '2-digit' });
+  const colon = document.createElement('span');
+  colon.className = 'colon';
+  colon.textContent = ':';
+  let next = 0;
   const tick = () => {
-    clock.textContent = format.format(new Date());
+    const now = new Date();
+    const [hour = '', minute = ''] = format.format(now).split(':');
+    clock.replaceChildren(hour, colon, minute);
+    clearTimeout(next);
+    next = window.setTimeout(tick, 60_000 - (now.getTime() % 60_000));
   };
   tick();
-  setInterval(tick, 15_000);
+  // A tab left in the background may have had its timers held back: right again as it's looked at
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) tick();
+  });
 }
 
 /* ---------------------------------------------------------------- your age, and your birthday */
