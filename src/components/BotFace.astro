@@ -85,17 +85,6 @@ const place = [
   }
 
   /* The light theme: ink on white, multiplied */
-  @media (prefers-color-scheme: light) {
-    :global(:root:not([data-theme='dark'])) .face {
-      mix-blend-mode: multiply;
-    }
-
-    :global(:root:not([data-theme='dark'])) video,
-    :global(:root:not([data-theme='dark'])) .look {
-      filter: invert(1) hue-rotate(180deg);
-    }
-  }
-
   :global(:root[data-theme='light']) .face {
     mix-blend-mode: multiply;
   }

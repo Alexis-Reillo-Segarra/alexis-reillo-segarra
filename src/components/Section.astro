@@ -1,26 +1,23 @@
 ---
 /*
- * One of the portfolio's sections: its number and name above, and what it holds. Its name is its anchor
+ * One of the portfolio's sections: its name above, and what it holds. Its name is its anchor
  * too, so the index and the command menu can go to it.
  */
-import { numbered, typed } from '../utils/motion';
+import { typed } from '../utils/motion';
 
 interface Props {
   name: string;
-  index: number;
   /** When its heading types itself in, in s from the page opening; there already if not given */
   typeAt?: number;
-  /** The last one: tall enough that going to it brings it to the top */
+  /** The last one: tall enough that the index gets to mark it at the foot of the page */
   last?: boolean;
 }
 
-const { name, index, typeAt, last = false } = Astro.props;
-const heading = `${numbered(index)} ${name}`;
+const { name, typeAt, last = false } = Astro.props;
 ---
 
 <section id={name} class:list={['section', { last }]} data-section>
-  <h2 class="marker" data-type={typeAt === undefined ? undefined : ''} style={typeAt === undefined ? undefined : typed(heading, typeAt)}>
-    <span>{numbered(index)}</span>
+  <h2 class="marker" data-type={typeAt === undefined ? undefined : ''} style={typeAt === undefined ? undefined : typed(name, typeAt)}>
     {name}
   </h2>
   <slot />
@@ -28,30 +25,31 @@ const heading = `${numbered(index)} ${name}`;
 
 <style>
   .section {
-    padding-bottom: 22vh;
-    scroll-margin-top: 1.75rem;
+    padding-bottom: clamp(6rem, 16vh, 10rem);
+    scroll-margin-top: 5rem;
   }
 
   .section.last {
-    min-height: 80svh;
+    min-height: 50svh;
     padding-bottom: 6rem;
   }
 
   .marker {
-    margin: 0 0 2.5rem;
-    font-size: 0.78rem;
+    margin: 0 0 2rem;
+    font-size: 0.875rem;
     font-weight: 400;
     color: var(--muted);
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
   }
 
-  .marker span {
-    color: var(--accent);
-    margin-right: 0.5rem;
+  .marker::first-letter {
+    text-transform: uppercase;
   }
 
   @media (max-width: 64rem) {
+    .section {
+      scroll-margin-top: 2rem;
+    }
+
     .section.last {
       padding-bottom: 7rem;
     }

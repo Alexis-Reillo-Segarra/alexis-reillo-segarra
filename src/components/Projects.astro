@@ -1,8 +1,8 @@
 ---
 /*
- * The projects (src/content/proyectos), newest first: a row each, its name and what it is, its tags and
- * year, and where to see it. The whole row goes to the first of the thing itself, its code or what's
- * written about it; a frame follows the pointer over the rows, with each one's picture where there's one.
+ * The projects (src/content/proyectos), newest first: each with its picture, if it has one, its name and
+ * year, what it is and what it's made with. The whole of it goes to the first of the thing itself, its
+ * code or what's written about it.
  */
 import { Image } from 'astro:assets';
 import { render } from 'astro:content';
@@ -33,45 +33,49 @@ const projects = await Promise.all(
     <p class="empty">{t('projects.empty')}</p>
   ) : (
     <ul class="projects">
-      {projects.map(({ name, year, tags, links, status, draft, Summary }) => {
+      {projects.map(({ name, year, image, tags, links, status, draft, Summary }) => {
         const [main] = links;
         return (
-          <li class="project" data-project={name}>
-            <div class="what">
+          <li class="project">
+            {image && (
+              <div class="picture">
+                <Image
+                  src={image.src}
+                  alt={image.alt}
+                  widths={[400, 672, 1344]}
+                  sizes="(max-width: 44rem) calc(100vw - 2.5rem), 42rem"
+                  style={image.position ? `object-position:${image.position}` : undefined}
+                />
+              </div>
+            )}
+            <div class="head">
               <h3 class="name">
                 {main ? (
                   <a href={main.href} target="_blank" rel="noopener noreferrer">
                     {name}
+                    <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M7 17L17 7M8 7h9v9" />
+                    </svg>
                   </a>
                 ) : (
                   name
                 )}
-                {status && <span class="status">{status}</span>}
                 {draft && <span class="draft">draft</span>}
               </h3>
-              <div class="summary">
-                <Summary />
-              </div>
-              {links.length > 1 && (
-                <p class="links">
-                  {links.map(({ href, label }) => (
-                    <a href={href} target="_blank" rel="noopener noreferrer">
-                      {label} ↗
-                    </a>
-                  ))}
-                </p>
-              )}
+              <span class="when">{status ? `${status} · ${year}` : year}</span>
             </div>
-            <span class="tags">
-              {tags.map((tag) => (
-                <span>{tag}</span>
-              ))}
-            </span>
-            <span class="year">{year}</span>
-            {main && (
-              <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M7 17L17 7M8 7h9v9" />
-              </svg>
+            <div class="summary">
+              <Summary />
+            </div>
+            <p class="tags">{tags.join(' · ')}</p>
+            {links.length > 1 && (
+              <p class="links">
+                {links.map(({ href, label }) => (
+                  <a href={href} target="_blank" rel="noopener noreferrer">
+                    {label} ↗
+                  </a>
+                ))}
+              </p>
             )}
           </li>
         );
@@ -80,104 +84,103 @@ const projects = await Promise.all(
   )
 }
 
-<div class="preview" data-preview aria-hidden="true">
-  {
-    projects.map(
-      ({ name, image }) =>
-        image && (
-          <Image
-            src={image.src}
-            alt=""
-            widths={[288, 576]}
-            sizes="18rem"
-            data-preview-image={name}
-            style={image.position ? `object-position:${image.position}` : undefined}
-            hidden
-          />
-        ),
-    )
-  }
-  <span data-preview-label></span>
-</div>
-
 <style>
   .empty {
     margin: 0;
-    max-width: 38rem;
     color: var(--muted);
-    line-height: 1.6;
+    line-height: 1.7;
   }
 
   .projects {
     list-style: none;
     margin: 0;
     padding: 0;
+    display: grid;
+    gap: 4rem;
   }
 
   .project {
     position: relative;
-    display: grid;
-    grid-template-columns: 1fr auto 4rem 1.5rem;
-    align-items: center;
-    gap: 1.25rem;
-    padding: 1.6rem 0.25rem;
-    border-top: 1px solid var(--line);
-    transition: background 0.25s;
   }
 
-  .project:last-child {
-    border-bottom: 1px solid var(--line);
+  .picture {
+    margin-bottom: 1.5rem;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 12px;
   }
 
-  .project:hover {
-    background: var(--hover);
+  .picture img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
   }
 
   .name {
     margin: 0;
-    font-size: clamp(1.4rem, 2.6vw, 2.2rem);
-    font-weight: 560;
-    letter-spacing: -0.03em;
+    font-size: 1.25rem;
+    font-weight: 500;
+    letter-spacing: -0.01em;
   }
 
-  /* The whole row is the way to it; the other links sit over it */
+  /* The whole of it is the way to it; the other links sit over it */
   .name a::after {
     content: '';
     position: absolute;
     inset: 0;
   }
 
-  .status,
-  .draft {
-    margin-left: 0.75rem;
-    font-size: 0.7rem;
-    font-weight: 400;
-    letter-spacing: 0;
-    vertical-align: middle;
-  }
-
-  .status {
+  .arrow {
+    width: 1rem;
+    height: 1rem;
     color: var(--muted);
+    transition: color 0.25s;
   }
 
-  .draft {
+  .project:hover .arrow {
     color: var(--accent);
   }
 
-  .summary :global(p) {
-    margin: 0.5rem 0 0;
-    max-width: 36rem;
+  .draft {
+    margin-left: 0.5rem;
+    font-size: 0.8rem;
+    font-weight: 400;
+    color: var(--accent);
+  }
+
+  .when,
+  .tags {
     color: var(--muted);
-    font-size: 0.9rem;
-    line-height: 1.55;
+    font-size: 0.875rem;
+  }
+
+  .summary :global(p) {
+    margin: 0.6rem 0 0;
+    color: var(--muted);
+    line-height: 1.7;
+  }
+
+  .tags {
+    margin: 1rem 0 0;
+    color: var(--ink);
   }
 
   .links {
     position: relative;
     display: flex;
     gap: 1rem;
-    margin: 0.6rem 0 0;
-    font-size: 0.8rem;
+    margin: 0.8rem 0 0;
+    font-size: 0.875rem;
   }
 
   .links a {
@@ -187,104 +190,5 @@ const projects = await Promise.all(
 
   .links a:hover {
     color: var(--accent);
-  }
-
-  /* Never wider than this: with many tags they wrap, rather than squeeze what the project is */
-  .tags {
-    display: flex;
-    gap: 0.4rem;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    max-width: 13rem;
-  }
-
-  .tags span {
-    padding: 0.2rem 0.5rem;
-    border: 1px solid var(--line);
-    border-radius: 99px;
-    font-size: 0.72rem;
-    color: var(--muted);
-  }
-
-  .year {
-    font-size: 0.8rem;
-    color: var(--muted);
-    text-align: right;
-  }
-
-  .arrow {
-    width: 1.2rem;
-    height: 1.2rem;
-    color: var(--muted);
-    transition:
-      color 0.25s,
-      transform 0.25s;
-  }
-
-  .project:hover .arrow {
-    color: var(--accent);
-    transform: translate(2px, -2px);
-  }
-
-  /* A project's picture, by the pointer (scripts/site.ts): a frame until there are pictures */
-  .preview {
-    position: fixed;
-    top: 0;
-    left: 0;
-    z-index: 40;
-    width: 18rem;
-    aspect-ratio: 16 / 10;
-    display: grid;
-    place-items: center;
-    border: 1px solid var(--line);
-    background:
-      repeating-linear-gradient(135deg, transparent 0 11px, var(--line) 11px 12px),
-      var(--bg);
-    pointer-events: none;
-    opacity: 0;
-    scale: 0.92;
-    transition:
-      opacity 0.25s,
-      scale 0.25s;
-  }
-
-  .preview.is-shown {
-    opacity: 1;
-    scale: 1;
-  }
-
-  .preview span {
-    font-size: 0.85rem;
-    color: var(--muted);
-  }
-
-  .preview img {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-
-  /* A narrow screen: one below another, what it is across the whole width, then its tags and its year */
-  @media (max-width: 64rem) {
-    .project {
-      grid-template-columns: 1fr auto;
-      gap: 0.75rem 1rem;
-    }
-
-    .what,
-    .tags {
-      grid-column: 1 / -1;
-    }
-
-    .tags {
-      justify-content: flex-start;
-      max-width: none;
-    }
-
-    .year {
-      text-align: left;
-    }
   }
 </style>
