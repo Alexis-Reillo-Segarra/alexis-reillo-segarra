@@ -13,7 +13,7 @@ interface Props {
 const { lang } = Astro.props;
 const steps = await timelineIn(lang);
 // The schema makes sure there's a year in every period: the first is when it began
-const yearOf = (period: string) => /\d{4}/.exec(period)?.[0] ?? '';
+const yearOf = (period: string) => /\d{4}/.exec(period)![0];
 ---
 
 <ol class="timeline">

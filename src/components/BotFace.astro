@@ -14,22 +14,17 @@
  */
 import { frame, look } from '../data/bot';
 
-interface Props {
-  class?: string;
-}
-
-const { class: className } = Astro.props;
 const place = [
-  `--scale:${String(frame.scale)}`,
-  `--left:${String(frame.left)}`,
-  `--top:${String(frame.top)}`,
-  `--margin:${String(look.margin)}`,
-  `--cols:${String(look.cols)}`,
-  `--rows:${String(look.rows)}`,
+  `--scale:${frame.scale}`,
+  `--left:${frame.left}`,
+  `--top:${frame.top}`,
+  `--margin:${look.margin}`,
+  `--cols:${look.cols}`,
+  `--rows:${look.rows}`,
 ].join(';');
 ---
 
-<span class:list={['face', className]} data-face aria-hidden="true" style={place}>
+<span class="face" data-face aria-hidden="true" style={place}>
   <video muted playsinline disablepictureinpicture disableRemotePlayback preload="none"></video>
   <video muted playsinline disablepictureinpicture disableRemotePlayback preload="none"></video>
   <span class="look" data-look data-sheet={look.sheet.src}>

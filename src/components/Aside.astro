@@ -34,7 +34,7 @@ const anchor = (id: string) => (page === 'home' ? `#${id}` : `${pages.home[lang]
     <dl class="facts">
       {
         rows.map(({ label, value, age }, i) => (
-          <div style={`--row:${String(i)}`}>
+          <div style={`--row:${i}`}>
             <dt data-type style={typed(label, 0.7 + i * 0.12)}>
               {label}
             </dt>

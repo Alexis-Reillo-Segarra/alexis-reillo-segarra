@@ -3,18 +3,12 @@
  * of the bot and goes back into it, the way macOS opens an app from the Dock.
  */
 
-export interface Spring {
-  /** linear(…): the spring's way from 0 to 1, sampled */
-  readonly easing: string;
-  /** How long it takes to settle, in ms */
-  readonly duration: number;
-}
-
 /**
  * A spring pulled from 0 to 1: the stiffer it is the faster it goes, and the less damped the further past 1
- * it swings before it settles. Damping at 2√stiffness and over, it doesn't swing past at all.
+ * it swings before it settles. Damping at 2√stiffness and over, it doesn't swing past at all. Gives the
+ * easing, and how long it takes to settle, in ms
  */
-export const spring = (stiffness: number, damping: number): Spring => {
+export const spring = (stiffness: number, damping: number) => {
   // Worked out 600 times a second, kept 60 times a second
   const step = 1 / 600;
   const every = 10;
@@ -30,7 +24,7 @@ export const spring = (stiffness: number, damping: number): Spring => {
   }
   samples.push(1);
   return {
-    easing: `linear(${samples.map((sample) => String(Math.round(sample * 10_000) / 10_000)).join(', ')})`,
+    easing: `linear(${samples.map((sample) => Math.round(sample * 10_000) / 10_000).join(', ')})`,
     duration: Math.round((samples.length - 1) * every * step * 1000),
   };
 };

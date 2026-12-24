@@ -1,6 +1,8 @@
 export const languages = { en: 'English', es: 'Español' } as const;
 export type Lang = keyof typeof languages;
 
+export const langs = Object.keys(languages) as Lang[];
+
 /** The other language, the one the switch goes to */
 export const otherLang = (lang: Lang): Lang => (lang === 'es' ? 'en' : 'es');
 
@@ -15,7 +17,7 @@ export const pages: Record<Page, Record<Lang, string>> = {
 export const sections = ['story', 'timeline', 'projects', 'contact'] as const;
 export type Section = (typeof sections)[number];
 
-export const ui = {
+const ui = {
   es: {
     'meta.description':
       'Alexis Reillo, Product Engineer: construyo productos de principio a fin, con la IA como herramienta.',
@@ -27,7 +29,6 @@ export const ui = {
     'section.contact': 'contacto',
     'fact.age': 'Edad',
     'fact.place': 'Ciudad',
-    'projects.empty': 'Próximamente: los productos que construya, qué problema resuelve cada uno y qué consiguió.',
     'projects.code': 'código',
     'projects.demo': 'demo',
     'projects.writeup': 'artículo',
@@ -69,7 +70,6 @@ export const ui = {
     'section.contact': 'contact',
     'fact.age': 'Age',
     'fact.place': 'Location',
-    'projects.empty': "Coming soon: what I'm building, the problem each project solves, and its impact.",
     'projects.code': 'code',
     'projects.demo': 'demo',
     'projects.writeup': 'write-up',
@@ -101,10 +101,6 @@ export const ui = {
     'mail.subject': 'Subject',
     'mail.send': 'Send',
   },
-} as const satisfies Record<Lang, Record<string, string>>;
+};
 
-export type UiKey = keyof (typeof ui)['es'];
-
-export function useTranslations(lang: Lang): (key: UiKey) => string {
-  return (key) => ui[lang][key];
-}
+export const useTranslations = (lang: Lang) => (key: keyof typeof ui.es) => ui[lang][key];

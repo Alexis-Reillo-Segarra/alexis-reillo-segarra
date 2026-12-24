@@ -5,43 +5,6 @@
  * once the last of it has left.
  */
 
-interface Spot {
-  readonly x: number;
-  readonly y: number;
-}
-
-type Shape = 'strip' | 'square' | 'dot';
-
-interface Piece {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  angle: number;
-  flip: number;
-  sway: number;
-  /** s from the start before it appears: the shower from the top comes in over a moment */
-  readonly wait: number;
-  readonly spin: number;
-  readonly flipRate: number;
-  readonly swayRate: number;
-  readonly size: number;
-  readonly shape: Shape;
-  readonly color: string;
-}
-
-interface Balloon {
-  y: number;
-  readonly x: number;
-  readonly wait: number;
-  readonly speed: number;
-  readonly drift: number;
-  readonly driftRate: number;
-  readonly phase: number;
-  readonly radius: number;
-  readonly color: string;
-}
-
 const TAU = Math.PI * 2;
 const GRAVITY = 320; // px/s²
 const DRAG = 1.7; // per s: a piece falls no faster than GRAVITY / DRAG, as confetti flutters
@@ -49,31 +12,27 @@ const BURST = 90; // pieces from the age
 const SHOWER = 110; // from the top
 const BALLOONS = 9;
 const LONGEST = 10; // s: whatever's still there by then is cleared
-const SHAPES = ['strip', 'strip', 'square', 'dot'] as const;
+const SHAPES = ['strip', 'strip', 'square', 'dot'];
 
-const random = (from: number, to: number): number => from + Math.random() * (to - from);
-const pick = <T>(list: readonly [T, ...T[]]): T => list[Math.floor(Math.random() * list.length)] ?? list[0];
+const random = (from: number, to: number) => from + Math.random() * (to - from);
+const pick = (list: string[]) => list[Math.floor(Math.random() * list.length)];
 
-export function celebrate(from: Spot): void {
+export function celebrate(from: { x: number; y: number }) {
   const canvas = document.createElement('canvas');
-  const drawing = canvas.getContext('2d');
-  if (!drawing) return;
-  const context = drawing;
+  const context = canvas.getContext('2d')!;
   canvas.className = 'party';
   canvas.setAttribute('aria-hidden', 'true');
   document.body.append(canvas);
 
   // In the page's own colours, and a few soft ones: the accent, the ink, amber, sky, lavender
   const style = getComputedStyle(document.documentElement);
-  const token = (name: string, fallback: string): string => style.getPropertyValue(name).trim() || fallback;
-  const accent = token('--accent', '#ff5b2e');
-  const ink = token('--ink', '#edece8');
-  const muted = token('--muted', '#85847f');
-  const colors = [accent, ink, '#ffc857', '#7cc6fe', '#b8a1ff'] as const;
+  const token = (name: string) => style.getPropertyValue(name).trim();
+  const muted = token('--muted');
+  const colors = [token('--accent'), token('--ink'), '#ffc857', '#7cc6fe', '#b8a1ff'];
 
   let width = 0;
   let height = 0;
-  const fit = (): void => {
+  const fit = () => {
     const ratio = Math.min(2, window.devicePixelRatio || 1);
     width = window.innerWidth;
     height = window.innerHeight;
@@ -84,11 +43,12 @@ export function celebrate(from: Spot): void {
   fit();
   window.addEventListener('resize', fit);
 
-  const piece = (x: number, y: number, vx: number, vy: number, wait: number): Piece => ({
+  const piece = (x: number, y: number, vx: number, vy: number, wait: number) => ({
     x,
     y,
     vx,
     vy,
+    // s from the start before it appears: the shower from the top comes in over a moment
     wait,
     angle: random(0, TAU),
     flip: random(0, TAU),
@@ -100,7 +60,7 @@ export function celebrate(from: Spot): void {
     shape: pick(SHAPES),
     color: pick(colors),
   });
-  const pieces: Piece[] = [];
+  const pieces: ReturnType<typeof piece>[] = [];
   // A burst up and out of the age, as from a popper
   for (let i = 0; i < BURST; i++) {
     const towards = random(-Math.PI * 0.95, -Math.PI * 0.05);
@@ -111,7 +71,7 @@ export function celebrate(from: Spot): void {
   for (let i = 0; i < SHOWER; i++) pieces.push(piece(random(0, width), random(-120, -20), random(-40, 40), random(60, 160), random(0, 1.4)));
 
   // Spread across the bottom, each its own pace and sway
-  const balloons: Balloon[] = Array.from({ length: BALLOONS }, (_, i) => ({
+  const balloons = Array.from({ length: BALLOONS }, (_, i) => ({
     x: width * ((i + 0.5) / BALLOONS) + random(-30, 30),
     y: height + random(40, 260),
     wait: random(0, 1.2),
@@ -124,7 +84,7 @@ export function celebrate(from: Spot): void {
   }));
 
   // Pulled down, held back by the air, swaying, turning over as it falls
-  const fall = (p: Piece, dt: number): void => {
+  const fall = (p: (typeof pieces)[number], dt: number) => {
     p.vy += GRAVITY * dt;
     const held = Math.exp(-DRAG * dt);
     p.vx *= held;
@@ -136,7 +96,7 @@ export function celebrate(from: Spot): void {
     p.flip += p.flipRate * dt;
   };
 
-  const drawPiece = (p: Piece): void => {
+  const drawPiece = (p: (typeof pieces)[number]) => {
     context.save();
     context.translate(p.x, p.y);
     context.rotate(p.angle);
@@ -159,7 +119,7 @@ export function celebrate(from: Spot): void {
   };
 
   // A balloon: rounder at the top than the bottom, its knot, a shine, and its string swaying under it
-  const drawBalloon = (b: Balloon, t: number): void => {
+  const drawBalloon = (b: (typeof balloons)[number], t: number) => {
     const sway = Math.sin(b.phase + t * b.driftRate);
     const across = b.radius;
     const down = b.radius * 1.2;
@@ -193,7 +153,7 @@ export function celebrate(from: Spot): void {
 
   const start = performance.now();
   let last = start;
-  const frame = (now: number): void => {
+  const frame = (now: number) => {
     // A frame late (a tab in the background) moves things on no more than one at 20 a second would
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;

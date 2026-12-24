@@ -34,17 +34,7 @@ const REACH = 6; // points either side to judge a bend by, and to even the pace 
 const EASE = 3; // units the pen takes to get going at a line's start, and to stop at its end
 const RUN = 3; // units: no stretch of the pen's way shorter, however its width changes
 
-type Point = readonly [number, number];
-
-// What has to be there: by how the script works it always is, and if it isn't, the script is wrong and
-// stops, saying what it was looking for
-function must<T>(value: T | undefined, what: string): T {
-  if (value === undefined) throw new Error(`No ${what} where there has to be one`);
-  return value;
-}
-
-// A pixel of a grid; past its edge, paper
-const cell = (grid: Uint8Array | Uint16Array, i: number): number => grid[i] ?? 0;
+type Point = [number, number];
 
 /* ---------------------------------------------------------------- the letters */
 
@@ -70,7 +60,7 @@ font.forEachGlyph(TEXT, 0, SIZE, SIZE, undefined, (glyph, x) => {
   starts.push(x);
   if (glyph.unicode === 32) spaces.push(starts.length - 1);
 });
-const gaps = spaces.map((k) => ((starts[k] ?? 0) + (starts[k + 1] ?? starts[k] ?? 0)) / 2);
+const gaps = spaces.map((k) => (starts[k] + (starts[k + 1] ?? starts[k])) / 2);
 
 const ox = left - PAD;
 const oy = top - PAD;
@@ -125,7 +115,7 @@ for (const glyph of glyphs) {
   const edges: [number, number, number, number][] = [];
   for (const ring of rings(glyph)) {
     for (const [i, a] of ring.entries()) {
-      const b = must(ring[(i + 1) % ring.length], 'next point on the outline');
+      const b = ring[(i + 1) % ring.length];
       edges.push([(a[0] - ox) * SCALE, (a[1] - oy) * SCALE, (b[0] - ox) * SCALE, (b[1] - oy) * SCALE]);
     }
   }
@@ -160,35 +150,34 @@ for (let i = 0; i < W * H; i++) far[i] = ink[i] ? 60000 : 0;
 for (let y = 1; y < H - 1; y++) {
   for (let x = 1; x < W - 1; x++) {
     const i = y * W + x;
-    const here = cell(far, i);
+    const here = far[i];
     if (!here) continue;
-    far[i] = Math.min(here, cell(far, i - 1) + 3, cell(far, i - W) + 3, cell(far, i - W - 1) + 4, cell(far, i - W + 1) + 4);
+    far[i] = Math.min(here, far[i - 1] + 3, far[i - W] + 3, far[i - W - 1] + 4, far[i - W + 1] + 4);
   }
 }
 for (let y = H - 2; y > 0; y--) {
   for (let x = W - 2; x > 0; x--) {
     const i = y * W + x;
-    const here = cell(far, i);
+    const here = far[i];
     if (!here) continue;
-    far[i] = Math.min(here, cell(far, i + 1) + 3, cell(far, i + W) + 3, cell(far, i + W + 1) + 4, cell(far, i + W - 1) + 4);
+    far[i] = Math.min(here, far[i + 1] + 3, far[i + W] + 3, far[i + W + 1] + 4, far[i + W - 1] + 4);
   }
 }
-const halfWidth = (i: number): number => cell(far, i) / 3; // px
+const halfWidth = (i: number) => far[i] / 3; // px
 
 /* ---------------------------------------------------------------- down to the middle lines */
 
 const line = ink.slice();
 // The eight pixels round one, clockwise from the one above
-type Ring = readonly [number, number, number, number, number, number, number, number];
-const around = (i: number): Ring => [
-  cell(line, i - W),
-  cell(line, i - W + 1),
-  cell(line, i + 1),
-  cell(line, i + W + 1),
-  cell(line, i + W),
-  cell(line, i + W - 1),
-  cell(line, i - 1),
-  cell(line, i - W - 1),
+const around = (i: number) => [
+  line[i - W],
+  line[i - W + 1],
+  line[i + 1],
+  line[i + W + 1],
+  line[i + W],
+  line[i + W - 1],
+  line[i - 1],
+  line[i - W - 1],
 ];
 let lit: number[] = [];
 for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (line[y * W + x]) lit.push(y * W + x);
@@ -229,25 +218,23 @@ const neighbours = (i: number) => NEXT.map((d) => i + d).filter((j) => line[j]);
 
 // Where lines end or meet: each run of such pixels one meeting point
 interface Node {
-  readonly pixels: number[];
+  pixels: number[];
   x: number;
   y: number;
 }
 const nodes: Node[] = [];
 const nodeOf = new Int32Array(W * H).fill(-1);
-const nodeAt = (i: number): number => nodeOf[i] ?? -1;
-const nodeNumbered = (id: number): Node => must(nodes[id], `meeting point ${String(id)}`);
 for (const i of lit) {
-  if (nodeAt(i) >= 0 || neighbours(i).length === 2) continue;
+  if (nodeOf[i] >= 0 || neighbours(i).length === 2) continue;
   const node: Node = { pixels: [], x: 0, y: 0 };
   const id = nodes.push(node) - 1;
   const queue = [i];
   nodeOf[i] = id;
   while (queue.length) {
-    const p = queue.pop() ?? 0;
+    const p = queue.pop()!;
     node.pixels.push(p);
     for (const q of neighbours(p)) {
-      if (nodeAt(q) < 0 && neighbours(q).length !== 2) {
+      if (nodeOf[q] < 0 && neighbours(q).length !== 2) {
         nodeOf[q] = id;
         queue.push(q);
       }
@@ -272,12 +259,12 @@ const walk = (from: number, first: number): Edge | null => {
   let current = first;
   for (;;) {
     const ahead = neighbours(current).filter((q) => q !== previous && !pixels.includes(q));
-    const into = ahead.find((q) => nodeAt(q) >= 0 && q !== from) ?? ahead.find((q) => nodeAt(q) >= 0);
-    if (into !== undefined && (nodeAt(current) < 0 || current === first)) {
+    const into = ahead.find((q) => nodeOf[q] >= 0 && q !== from) ?? ahead.find((q) => nodeOf[q] >= 0);
+    if (into !== undefined && (nodeOf[current] < 0 || current === first)) {
       pixels.push(into);
-      return { a: nodeAt(from), b: nodeAt(into), pixels };
+      return { a: nodeOf[from], b: nodeOf[into], pixels };
     }
-    const on = ahead.find((q) => !walked[q] && nodeAt(q) < 0);
+    const on = ahead.find((q) => !walked[q] && nodeOf[q] < 0);
     if (on === undefined) return null;
     walked[on] = 1;
     pixels.push(on);
@@ -288,7 +275,7 @@ const walk = (from: number, first: number): Edge | null => {
 for (const [id, node] of nodes.entries()) {
   for (const p of node.pixels) {
     for (const q of neighbours(p)) {
-      if (nodeAt(q) >= 0 || walked[q]) continue;
+      if (nodeOf[q] >= 0 || walked[q]) continue;
       const edge = walk(p, q);
       if (edge && !(edge.a === id && edge.b === id && edge.pixels.length < 6)) edges.push(edge);
     }
@@ -296,7 +283,7 @@ for (const [id, node] of nodes.entries()) {
 }
 // Loops with no end and no meeting, an o on its own: a point on each to start from
 for (const i of lit) {
-  if (walked[i] || nodeAt(i) >= 0) continue;
+  if (walked[i] || nodeOf[i] >= 0) continue;
   const id = nodes.push({ pixels: [i], x: i % W, y: Math.floor(i / W) }) - 1;
   nodeOf[i] = id;
   const next = neighbours(i)[0];
@@ -312,8 +299,8 @@ for (const i of lit) {
 const meetings = () => {
   const count = new Array<number>(nodes.length).fill(0);
   for (const e of edges) {
-    count[e.a] = (count[e.a] ?? 0) + 1;
-    count[e.b] = (count[e.b] ?? 0) + 1;
+    count[e.a]++;
+    count[e.b]++;
   }
   return count;
 };
@@ -321,10 +308,10 @@ for (let changed = true; changed; ) {
   changed = false;
   const count = meetings();
   for (const [k, e] of edges.entries()) {
-    if (e.a === e.b || (count[e.a] ?? 0) < 3 || (count[e.b] ?? 0) < 3) continue;
-    const keep = nodeNumbered(e.a);
-    const gone = nodeNumbered(e.b);
-    if (e.pixels.length >= Math.max(10, 2.4 * halfWidth(keep.pixels[0] ?? 0))) continue;
+    if (e.a === e.b || count[e.a] < 3 || count[e.b] < 3) continue;
+    const keep = nodes[e.a];
+    const gone = nodes[e.b];
+    if (e.pixels.length >= Math.max(10, 2.4 * halfWidth(keep.pixels[0]))) continue;
     keep.pixels.push(...gone.pixels, ...e.pixels);
     keep.x = keep.pixels.reduce((sum, q) => sum + (q % W), 0) / keep.pixels.length;
     keep.y = keep.pixels.reduce((sum, q) => sum + Math.floor(q / W), 0) / keep.pixels.length;
@@ -342,22 +329,14 @@ for (let changed = true; changed; ) {
 
 // A short spur off a meeting point, where a wide stroke ends, isn't a line a pen drew: gone, and two lines
 // that then meet alone joined into one
-const degree = () => {
-  const count = new Array<number>(nodes.length).fill(0);
-  for (const e of edges) {
-    count[e.a] = (count[e.a] ?? 0) + 1;
-    count[e.b] = (count[e.b] ?? 0) + 1;
-  }
-  return count;
-};
 for (let changed = true; changed; ) {
   changed = false;
-  const count = degree();
+  const count = meetings();
   for (const [k, e] of edges.entries()) {
     const loose = count[e.a] === 1 ? e.a : count[e.b] === 1 ? e.b : -1;
     const fixed = loose === e.a ? e.b : e.a;
-    if (loose < 0 || (count[fixed] ?? 0) < 3) continue;
-    const meeting = nodeNumbered(fixed).pixels[0] ?? 0;
+    if (loose < 0 || count[fixed] < 3) continue;
+    const meeting = nodes[fixed].pixels[0];
     if (e.pixels.length < Math.max(6, halfWidth(meeting) * 1.5)) {
       edges.splice(k, 1);
       changed = true;
@@ -365,7 +344,7 @@ for (let changed = true; changed; ) {
     }
   }
   if (changed) continue;
-  for (const [id, n] of degree().entries()) {
+  for (const [id, n] of meetings().entries()) {
     if (n !== 2) continue;
     const pair = edges.filter((e) => e.a === id || e.b === id);
     const [first, second] = pair;
@@ -385,19 +364,19 @@ for (let changed = true; changed; ) {
 
 const at = (i: number): Point => [i % W, Math.floor(i / W)];
 // The way a line leaves one of its ends, over its first few pixels
-const leaving = (pixels: readonly number[], fromStart: boolean): Point => {
+const leaving = (pixels: number[], fromStart: boolean): Point => {
   const k = Math.min(pixels.length - 1, 10);
-  const [ax, ay] = at(must(fromStart ? pixels[0] : pixels.at(-1), 'end of a line'));
-  const [bx, by] = at(must(fromStart ? pixels[k] : pixels[pixels.length - 1 - k], 'pixel along a line'));
+  const [ax, ay] = at(fromStart ? pixels[0] : pixels[pixels.length - 1]);
+  const [bx, by] = at(fromStart ? pixels[k] : pixels[pixels.length - 1 - k]);
   const length = Math.hypot(bx - ax, by - ay) || 1;
   return [(bx - ax) / length, (by - ay) / length];
 };
 
 interface Step {
-  readonly edge: Edge;
-  readonly forward: boolean;
+  edge: Edge;
+  forward: boolean;
   /** Back down a line just gone up: nothing new to uncover, only the time it takes */
-  readonly back: boolean;
+  back: boolean;
 }
 
 // Each line's word, and whether it's a dot on an i, something small and on its own: the dots go down once
@@ -405,8 +384,8 @@ interface Step {
 const root = nodes.map((_, i) => i);
 const find = (start: number): number => {
   let i = start;
-  for (let parent = root[i] ?? i; parent !== i; parent = root[i] ?? i) {
-    const grandparent = root[parent] ?? parent;
+  for (let parent = root[i]; parent !== i; parent = root[i]) {
+    const grandparent = root[parent];
     root[i] = grandparent;
     i = grandparent;
   }
@@ -446,14 +425,14 @@ for (const phase of phases) {
     const rest = mine.filter((e) => !done.has(e));
     const remaining = new Array<number>(nodes.length).fill(0);
     for (const e of rest) {
-      remaining[e.a] = (remaining[e.a] ?? 0) + 1;
-      remaining[e.b] = (remaining[e.b] ?? 0) + 1;
+      remaining[e.a]++;
+      remaining[e.b]++;
     }
     const ends = [...new Set(rest.flatMap((e) => [e.a, e.b]))];
-    const odd = ends.filter((n) => (remaining[n] ?? 0) % 2 === 1);
+    const odd = ends.filter((n) => remaining[n] % 2 === 1);
     const pool = odd.length ? odd : ends;
-    let node = must(pool[0], 'point to start a line at');
-    for (const n of pool) if (nodeNumbered(n).x < nodeNumbered(node).x) node = n;
+    let node = pool[0];
+    for (const n of pool) if (nodes[n].x < nodes[node].x) node = n;
     let heading: Point | null = null;
     const stroke: Step[] = [];
     for (;;) {
@@ -465,8 +444,8 @@ for (const phase of phases) {
       const live = new Array<number>(nodes.length).fill(0);
       for (const e of rest) {
         if (done.has(e)) continue;
-        live[e.a] = (live[e.a] ?? 0) + 1;
-        live[e.b] = (live[e.b] ?? 0) + 1;
+        live[e.a]++;
+        live[e.b]++;
       }
       const spike = options.find((e) => {
         const other = e.a === node ? e.b : e.a;
@@ -479,7 +458,7 @@ for (const phase of phases) {
         continue;
       }
       // On the way it was going; from a standstill, rightward
-      let best = must(options[0], 'way on');
+      let best = options[0];
       let bestScore = -Infinity;
       for (const e of options) {
         const forward = e.a === node;
@@ -511,7 +490,7 @@ const smoothstep = (span: number, x: number) => {
 };
 
 // Smoothed of the pixel steps, its ends where they were
-const soften = (points: readonly Point[]): Point[] =>
+const soften = (points: Point[]): Point[] =>
   points.map((p, i) => {
     if (i === 0 || i === points.length - 1) return p;
     const from = Math.max(0, i - 3);
@@ -526,18 +505,18 @@ const soften = (points: readonly Point[]): Point[] =>
   });
 
 // As few points as keep its shape, to about a tenth of a unit (Douglas–Peucker)
-function simplify(points: readonly Point[]): Point[] {
+function simplify(points: Point[]): Point[] {
   const keep = new Array<boolean>(points.length).fill(false);
   keep[0] = true;
   keep[points.length - 1] = true;
   const split = (a: number, b: number) => {
-    const [ax, ay] = must(points[a], 'point to simplify from');
-    const [bx, by] = must(points[b], 'point to simplify to');
+    const [ax, ay] = points[a];
+    const [bx, by] = points[b];
     const length = Math.hypot(bx - ax, by - ay) || 1;
     let worst = 0;
     let worstAt = -1;
     for (let k = a + 1; k < b; k++) {
-      const [px, py] = must(points[k], 'point to simplify');
+      const [px, py] = points[k];
       const off = Math.abs((bx - ax) * (ay - py) - (ax - px) * (by - ay)) / length;
       if (off > worst) {
         worst = off;
@@ -554,7 +533,7 @@ function simplify(points: readonly Point[]): Point[] {
   return points.filter((_, i) => keep[i]);
 }
 
-const svg = (points: readonly Point[]) =>
+const svg = (points: Point[]) =>
   points.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join('');
 
 // How tight the bend through three points is: the radius of the circle through them
@@ -565,35 +544,29 @@ const radius = (a: Point, b: Point, c: Point) => {
 
 // One step of a line, point by point: where it goes, how wide the letter is at each point (half, in px)
 interface Leg {
-  readonly points: readonly Point[];
-  readonly half: readonly number[];
-  readonly back: boolean;
+  points: Point[];
+  half: number[];
+  back: boolean;
 }
 
-// A line, as the pen goes along it: its steps, and when it's at each of their points (from the line's
+// Each line as the pen goes along it: its steps, and when it's at each of their points (from the line's
 // start, in a time of its own, to be fitted to the time there is)
-interface Line {
-  readonly legs: readonly Leg[];
-  readonly times: readonly (readonly number[])[];
-  readonly took: number;
-}
-
-const lines: Line[] = strokes.map((stroke) => {
+const lines = strokes.map((stroke) => {
   const legs = stroke.map(({ edge, forward, back }): Leg => {
     const pixels = forward ? edge.pixels : [...edge.pixels].reverse();
     return { points: soften(pixels.map(toUnits)), half: pixels.map(halfWidth), back };
   });
   const all = legs.flatMap((leg) => leg.points);
   const backs = legs.flatMap((leg) => leg.points.map(() => leg.back));
-  const point = (i: number): Point => must(all[i], `point ${String(i)} of a line`);
+  const point = (i: number): Point => all[i];
   const along = [0];
-  for (let i = 1; i < all.length; i++) along.push((along[i - 1] ?? 0) + distance(point(i - 1), point(i)));
-  const length = along.at(-1) ?? 0;
+  for (let i = 1; i < all.length; i++) along.push(along[i - 1] + distance(point(i - 1), point(i)));
   const last = all.length - 1;
+  const length = along[last];
   const speed = all.map((p, i) => {
     const bend = radius(point(Math.max(0, i - REACH)), p, point(Math.min(last, i + REACH)));
     const pace = Math.cbrt(Math.min(BENDS[1], Math.max(BENDS[0], bend)));
-    const so = along[i] ?? 0;
+    const so = along[i];
     const going = 0.3 + 0.7 * smoothstep(EASE, so);
     const stopping = 0.3 + 0.7 * smoothstep(EASE, length - so);
     return pace * going * stopping * (backs[i] ? BACK : 1);
@@ -607,8 +580,8 @@ const lines: Line[] = strokes.map((stroke) => {
   });
   const clock = [0];
   for (let i = 1; i < all.length; i++) {
-    const pace = ((even[i - 1] ?? 1) + (even[i] ?? 1)) / 2;
-    clock.push((clock[i - 1] ?? 0) + distance(point(i - 1), point(i)) / pace);
+    const pace = (even[i - 1] + even[i]) / 2;
+    clock.push(clock[i - 1] + distance(point(i - 1), point(i)) / pace);
   }
   const times: number[][] = [];
   let offset = 0;
@@ -616,13 +589,13 @@ const lines: Line[] = strokes.map((stroke) => {
     times.push(clock.slice(offset, offset + leg.points.length));
     offset += leg.points.length;
   }
-  return { legs, times, took: clock[last] ?? 0 };
+  return { legs, times, took: clock[last] };
 });
 
 // Off the page between one line and the next, longer the further it moves
-const ends = lines.map(({ legs }) => [legs[0]?.points[0] ?? [0, 0], legs.at(-1)?.points.at(-1) ?? [0, 0]] as const);
+const ends = lines.map(({ legs }) => [legs[0].points[0], legs.at(-1)!.points.at(-1)!]);
 const lifts = ends.slice(1).map(([next], k) => {
-  const [, previous] = must(ends[k], 'end of the line before');
+  const [, previous] = ends[k];
   return Math.min(LIFT[2], LIFT[0] + LIFT[1] * distance(previous, next));
 });
 const lifted = lifts.reduce((sum, t) => sum + t, 0);
@@ -636,8 +609,8 @@ function stretches(leg: Leg): [number, number][] {
   const cuts = [0];
   for (let i = 1; i < n - 1; i++) if (step[i] !== step[i - 1]) cuts.push(i);
   cuts.push(n - 1);
-  let parts: [number, number][] = cuts.slice(1).map((b, k) => [cuts[k] ?? 0, b]);
-  const point = (i: number): Point => must(leg.points[i], `point ${String(i)} of a step`);
+  let parts: [number, number][] = cuts.slice(1).map((b, k) => [cuts[k], b]);
+  const point = (i: number): Point => leg.points[i];
   const long = ([a, b]: [number, number]) => {
     let sum = 0;
     for (let i = a + 1; i <= b; i++) sum += distance(point(i - 1), point(i));
@@ -645,7 +618,7 @@ function stretches(leg: Leg): [number, number][] {
   };
   // Too short a stretch goes in with the one beside it
   for (let k = parts.findIndex((part) => long(part) < RUN); k >= 0 && parts.length > 1; k = parts.findIndex((part) => long(part) < RUN)) {
-    const [a, b] = must(parts[k], 'stretch too short');
+    const [a, b] = parts[k];
     const before = parts[k - 1];
     const after = parts[k + 1];
     if (before) parts[k - 1] = [before[0], b];
@@ -655,19 +628,13 @@ function stretches(leg: Leg): [number, number][] {
   return parts;
 }
 
-interface Trace {
-  d: string;
-  width: number;
-  at: number;
-  duration: number;
-}
-const traces: Trace[] = [];
+const traces: { d: string; width: number; at: number; duration: number }[] = [];
 let clock = START;
 for (const [k, written] of lines.entries()) {
-  if (k > 0) clock += lifts[k - 1] ?? 0;
+  if (k > 0) clock += lifts[k - 1];
   for (const [j, leg] of written.legs.entries()) {
     if (leg.back) continue;
-    const times = written.times[j] ?? [];
+    const times = written.times[j];
     for (const [a, b] of stretches(leg)) {
       const points = leg.points.slice(a, b + 1);
       const when = times.slice(a, b + 1);
@@ -675,8 +642,8 @@ for (const [k, written] of lines.entries()) {
       traces.push({
         d: svg(simplify(points)),
         width: Number((((widest + 1.5) * 2 * 1.12) / SCALE).toFixed(2)),
-        at: Number((clock + (when[0] ?? 0) * fit).toFixed(3)),
-        duration: Number((((when.at(-1) ?? 0) - (when[0] ?? 0)) * fit).toFixed(3)),
+        at: Number((clock + when[0] * fit).toFixed(3)),
+        duration: Number(((when.at(-1)! - when[0]) * fit).toFixed(3)),
       });
     }
   }
@@ -694,28 +661,10 @@ writeFileSync(
  * pen takes, stretch by stretch. Written by scripts/signature.ts: run it again rather than edit this.
  */
 
-export interface Trace {
-  /** Where the pen goes, in the letters' units */
-  readonly d: string;
-  /** How wide the letter is there */
-  readonly width: number;
-  /** When the pen gets there, and how long it takes over it (steadily: the pace changes from one
-   * stretch to the next), in s from the page opening */
-  readonly at: number;
-  readonly duration: number;
-}
-
-export interface Signature {
-  readonly text: string;
-  readonly viewBox: string;
-  readonly ink: readonly string[];
-  readonly traces: readonly Trace[];
-  /** When the pen has finished, in s from the page opening */
-  readonly end: number;
-}
-
-export const signature: Signature = ${JSON.stringify({ text: TEXT, viewBox, ink: outlines, traces, end: Number(end.toFixed(3)) }, null, 2)};
+// viewBox and ink: the letters. traces: where the pen goes (d), how wide the letter is there, and when the pen
+// gets there and how long it takes over it, in s from the page opening; end: when it has finished
+export const signature = ${JSON.stringify({ text: TEXT, viewBox, ink: outlines, traces, end: Number(end.toFixed(3)) }, null, 2)};
 `,
 );
 
-console.log(`${TEXT}: ${String(lines.length)} lines, ${String(traces.length)} stretches, done at ${end.toFixed(2)} s`);
+console.log(`${TEXT}: ${lines.length} lines, ${traces.length} stretches, done at ${end.toFixed(2)} s`);

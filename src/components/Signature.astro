@@ -18,7 +18,7 @@ if (signature.text !== profile.name) {
   throw new Error(`The handwritten name is "${signature.text}", the name "${profile.name}": run npm run signature`);
 }
 
-const [x = 0, y = 0, width = 0, height = 0] = signature.viewBox.split(' ').map(Number);
+const [x, y, width, height] = signature.viewBox.split(' ').map(Number);
 ---
 
 <Tag class="name">
@@ -31,11 +31,11 @@ const [x = 0, y = 0, width = 0, height = 0] = signature.viewBox.split(' ').map(N
             <path
               d={trace.d}
               pathLength="1"
-              style={`--w:${String(trace.width)};--at:${String(trace.at)}s;--t:${String(trace.duration)}s`}
+              style={`--w:${trace.width};--at:${trace.at}s;--t:${trace.duration}s`}
             />
           ))
         }
-        <rect class="done" x={x} y={y} width={width} height={height} style={`--at:${String(signature.end)}s`} />
+        <rect class="done" x={x} y={y} width={width} height={height} style={`--at:${signature.end}s`} />
       </mask>
     </defs>
     <g class="ink" mask="url(#pen)">

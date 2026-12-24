@@ -22,63 +22,59 @@ const projects = await Promise.all(
       { href: demo, label: t('projects.demo') },
       { href: code, label: t('projects.code') },
       { href: writeup, label: t('projects.writeup') },
-    ].flatMap(({ href, label }) => (href === undefined ? [] : [{ href, label }]));
+    ].filter(({ href }) => href);
     return { ...project.data, year: project.data.date.slice(0, 4), links, Summary: (await render(project)).Content };
   }),
 );
 ---
 
-{
-  projects.length === 0 ? (
-    <p class="empty">{t('projects.empty')}</p>
-  ) : (
-    <ul class="projects">
-      {projects.map(({ name, year, tags, links, status, draft, Summary }) => {
-        const [main] = links;
-        return (
-          <li class="project" data-project={name}>
-            <div class="what">
-              <h3 class="name">
-                {main ? (
-                  <a href={main.href} target="_blank" rel="noopener noreferrer">
-                    {name}
-                  </a>
-                ) : (
-                  name
-                )}
-                {status && <span class="status">{status}</span>}
-                {draft && <span class="draft">draft</span>}
-              </h3>
-              <div class="summary">
-                <Summary />
-              </div>
-              {links.length > 1 && (
-                <p class="links">
-                  {links.map(({ href, label }) => (
-                    <a href={href} target="_blank" rel="noopener noreferrer">
-                      {label} ↗
-                    </a>
-                  ))}
-                </p>
+<ul class="projects">
+  {
+    projects.map(({ name, year, tags, links, status, draft, Summary }) => {
+      const [main] = links;
+      return (
+        <li class="project" data-project={name}>
+          <div class="what">
+            <h3 class="name">
+              {main ? (
+                <a href={main.href} target="_blank" rel="noopener noreferrer">
+                  {name}
+                </a>
+              ) : (
+                name
               )}
+              {status && <span class="status">{status}</span>}
+              {draft && <span class="draft">draft</span>}
+            </h3>
+            <div class="summary">
+              <Summary />
             </div>
-            <span class="tags">
-              {tags.map((tag) => (
-                <span>{tag}</span>
-              ))}
-            </span>
-            <span class="year">{year}</span>
-            {main && (
-              <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M7 17L17 7M8 7h9v9" />
-              </svg>
+            {links.length > 1 && (
+              <p class="links">
+                {links.map(({ href, label }) => (
+                  <a href={href} target="_blank" rel="noopener noreferrer">
+                    {label} ↗
+                  </a>
+                ))}
+              </p>
             )}
-          </li>
-        );
-      })}
-    </ul>
-  )
-}
+          </div>
+          <span class="tags">
+            {tags.map((tag) => (
+              <span>{tag}</span>
+            ))}
+          </span>
+          <span class="year">{year}</span>
+          {main && (
+            <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M7 17L17 7M8 7h9v9" />
+            </svg>
+          )}
+        </li>
+      );
+    })
+  }
+</ul>
 
 <div class="preview" data-preview aria-hidden="true">
   {
@@ -101,13 +97,6 @@ const projects = await Promise.all(
 </div>
 
 <style>
-  .empty {
-    margin: 0;
-    max-width: 38rem;
-    color: var(--muted);
-    line-height: 1.6;
-  }
-
   .projects {
     list-style: none;
     margin: 0;
@@ -226,7 +215,7 @@ const projects = await Promise.all(
     transform: translate(2px, -2px);
   }
 
-  /* A project's picture, by the pointer (scripts/site.ts): a frame until there are pictures */
+  /* A project's picture, by the pointer (scripts/site.ts): its name in a frame if it has none */
   .preview {
     position: fixed;
     top: 0;

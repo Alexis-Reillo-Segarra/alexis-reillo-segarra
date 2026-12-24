@@ -1,6 +1,5 @@
 {
-  // Astro's strictest: every index read may miss and has to say what then, nothing is `any` by accident
-  "extends": "astro/tsconfigs/strictest",
+  "extends": "astro/tsconfigs/strict",
   "include": [".astro/types.d.ts", "**/*"],
   "exclude": ["dist"]
 }
