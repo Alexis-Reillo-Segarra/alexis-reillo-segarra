@@ -14,8 +14,9 @@
   --hover: rgb(255 255 255 / 0.04);
   --accent: #ff6a3d;
   --grain: 0.035;
-  /* Geist Mono, self-hosted (layouts/Base.astro): no visitor's address goes to a font service */
-  --font: 'Geist Mono Variable', ui-monospace, monospace;
+  /* Necto Mono, self-hosted (layouts/Base.astro): no visitor's address goes to a font service. It has one
+     weight: what stands out does so by its colour and size */
+  --font: 'Necto Mono', ui-monospace, monospace;
   color-scheme: dark;
 }
 
@@ -35,6 +36,10 @@ html {
   background: var(--bg);
   color: var(--ink);
   font-family: var(--font);
+  /* No bold made up by the browser */
+  font-synthesis-weight: none;
+  /* Its fi and fl would squeeze two letters into the width of one */
+  font-variant-ligatures: none;
   -webkit-font-smoothing: antialiased;
   scroll-behavior: smooth;
   transition:

@@ -3,9 +3,9 @@
  * Every page: what search engines and link previews read, the font, and the frame of the page, the column
  * that stays put beside what scrolls, with the command menu over it.
  */
-import '@fontsource-variable/geist-mono';
+import '@fontsource/necto-mono';
 // The latin subset, which every page needs at once: asked for up front, the text doesn't reflow under it
-import geist from '@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2?url';
+import necto from '@fontsource/necto-mono/files/necto-mono-latin-400-normal.woff2?url';
 import '../styles/global.css';
 import Analytics from '@vercel/analytics/astro';
 // Imported rather than left in public/, so each is served under a hash of its contents: browsers and link
@@ -41,7 +41,7 @@ const langs = Object.keys(languages).filter((other): other is Lang => Object.has
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="preload" href={geist} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={necto} as="font" type="font/woff2" crossorigin />
     <title>{title}</title>
     <meta name="description" content={description} />
     <meta name="color-scheme" content="dark light" />
