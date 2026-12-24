@@ -1,7 +1,7 @@
 ---
 photo:
   src: ./foto.jpg
-  alt: Ilustración en blanco y negro de estilo manga de un chico de pelo negro, con camiseta negra y los brazos cruzados, sobre un prado verde.
+  alt: Ilustración en blanco y negro de estilo manga de un chico de pelo negro, con camiseta negra y los brazos cruzados, sobre un fondo gris oscuro.
 stack:
   - group: Lenguajes
     items: [TypeScript, Python]

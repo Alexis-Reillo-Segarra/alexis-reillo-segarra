@@ -1,7 +1,7 @@
 ---
 photo:
   src: ./foto.jpg
-  alt: Black-and-white manga-style drawing of a dark-haired guy in a black T-shirt with his arms crossed, against a grassy field.
+  alt: Black-and-white manga-style drawing of a dark-haired guy in a black T-shirt with his arms crossed, against a dark gray background.
 stack:
   - group: Languages
     items: [TypeScript, Python]
